@@ -131,6 +131,33 @@ jobs:
           exitBeta.addEventListener('click',()=>switchEdition(null));
           """
           p.write_text(j)
+          p=root/'index.html'; h=p.read_text().replace('edition.mjs?v=local-beta-1','edition.mjs?v=chapter-map-25')
+          h=h.replace('<nav id="edition-timeline" aria-label="Jump to a chapter"></nav>','<nav id="edition-timeline" aria-label="Chapter timeline through Chapter 25" aria-describedby="chapter-map-note"></nav><p id="chapter-map-note" class="muted">Outlined chapters are not in this audio edition. Open the private workprint to play the beta readings.</p>',1)
+          assert 'id="chapter-map-note"' in h
+          p.write_text(h)
+          p=root/'album-register.mjs'; p.write_text(p.read_text().replace("'36':'Maranatha'","'30':'Maranatha'"))
+          p=root/'edition.mjs'; j=p.read_text()
+          j="import {albumRegister} from './album-register.mjs';\n"+j
+          j=j.replace('function drawTimeline(){nav.replaceChildren();for(const [i,item] of edition.entries()){',r'''function drawTimeline(){
+           nav.replaceChildren();
+           const entries=new Map(edition.map((item,i)=>[item.n,{item,i}]));
+           const chapters=albumRegister.filter(row=>Number(row.n)<=25).map(row=>row.n);
+           for(const n of ['00',...chapters,'closing']){
+           const available=entries.get(n);
+           if(!available){
+            const row=albumRegister.find(r=>r.n===n), b=document.createElement('button');
+            const status=row.hearted?'Hearted song · not in this player':row.production==='Private radio theatre beta'?'BETA · open the private workprint':'No finished recording in this player';
+            b.type='button';b.disabled=true;b.dataset.chapter=n;b.dataset.unavailable='true';
+            b.textContent=n+(row.hearted?' ♥':row.production==='Private radio theatre beta'?' ◇':'');
+            b.title=row.title+' · '+status;b.setAttribute('aria-label','Chapter '+n+' · '+b.title);
+            nav.append(b);continue;
+           }
+           const {item,i}=available;''',1)
+          j=j.replace("b.type='button';b.dataset.kind=item.kind;", "b.type='button';b.dataset.kind=item.kind;b.dataset.chapter=item.n;b.dataset.playIndex=String(i);",1)
+          j=j.replace("for(const [j,n] of [...nav.children].entries()){if(j===i)","for(const n of nav.children){if(n.dataset.playIndex===String(i))",1)
+          assert 'dataset.unavailable' in j and 'n.dataset.playIndex===String(i)' in j
+          p.write_text(j)
+          p=root/'listening.css'; p.write_text(p.read_text()+'\n#edition-timeline button[data-unavailable]{opacity:.78;border-style:dashed;cursor:default;box-shadow:none}\n#chapter-map-note{font-size:.84rem;margin:.5rem 0}\n')
           PY
           find public -name '*.mjs' -print0 | xargs -0 -n1 node --check
       - uses: actions/upload-pages-artifact@v3
