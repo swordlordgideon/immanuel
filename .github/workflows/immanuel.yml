@@ -83,6 +83,54 @@ jobs:
           s=re.sub(r'(<div\b[^>]*\bid="album-register"[^>]*>\s*</div>)',lambda m:m[1]+table,s,count=1)
           assert 'id="master-cull"' in s
           p.write_text(s)
+          p=root/'index.html'; h=p.read_text()
+          h=h.replace('edition.mjs?v=direct-chapters','edition.mjs?v=local-beta-1')
+          h=h.replace('<audio id="edition-audio"','<details id="private-beta" class="pilot-timeline"><summary>Private radio theatre preview</summary><p>Open your workprint to hear the four temporary readings in story order. The file stays on your device. Songs not in the released mix are skipped.</p><button id="load-beta" type="button">Open beta workprint</button> <button id="exit-beta" type="button" hidden>Return to public edition</button><input id="beta-file" type="file" accept=".mp3,audio/mpeg" hidden><p id="beta-message" role="status"></p></details><audio id="edition-audio"',1)
+          assert 'id="beta-file"' in h and 'edition.mjs?v=local-beta-1' in h
+          h=h.replace('RT-12 and RT-14 have no verified completed takes.','RT-12 has no verified completed take. RT-14, RT-17, RT-18 and RT-20 have temporary private beta readings, not final performances.').replace('Radio theatre needed · neither song was hearted','Temporary private beta · final recording still needed')
+          p.write_text(h)
+          p=root/'album-register.mjs'; h=p.read_text().replace('["Radio theatre needed", "No final take yet."]','["Private radio theatre beta", "Temporary reading available privately; final recording still needed."]')
+          assert h.count('Private radio theatre beta')==4
+          p.write_text(h)
+          p=root/'edition.mjs'; j=p.read_text()
+          j=j.replace('const whole=betaTimeline.at(-1).end;', 'let whole=betaTimeline.at(-1).end, privateSrc=null;\nconst publicEdition=edition.slice(), publicTiming=betaTimeline.slice();')
+          j=j.replace('if(!canResume||restorePending','if(privateSrc||!canResume||restorePending')
+          j=j.replace('for(const [i,item] of edition.entries()){','function drawTimeline(){nav.replaceChildren();for(const [i,item] of edition.entries()){',1)
+          j=j.replace('function para(text)', '}drawTimeline();\nfunction para(text)',1)
+          j=j.replace("beta:{label:'Beta reading'", "beta:{label:'Temporary BETA reading'")
+          j=j.replace("note.textContent='Public listening edition · continuous playback.'","note.textContent=privateSrc?'Private beta workprint · continuous playback.':'Public listening edition · continuous playback.'")
+          j=j.replace('if(canResume)void resume.save(null);','if(canResume&&!privateSrc)void resume.save(null);')
+          assert 'drawTimeline' in j and 'privateSrc||!canResume' in j
+          j+=r"""
+          const slots=[['14','Yosef’s Dream',2981.22449,3075.16082],['17','Immanuel',3075.16082,3126.09959],['18','Glory in the Highest',3126.09959,3193.80898],['20','The Name of Yeshua',3193.80898,3261.77959]];
+          const f=$('beta-file'), msg=$('beta-message'), exitBeta=$('exit-beta');
+          $('load-beta').addEventListener('click',()=>f.click());
+          function switchEdition(blob){
+           cancelRestore();serial++;audio.pause();
+           if(privateSrc)URL.revokeObjectURL(privateSrc);
+           privateSrc=blob;
+           edition.splice(0,edition.length,...publicEdition);
+           betaTimeline.splice(0,betaTimeline.length,...publicTiming);
+           if(blob){
+            edition.splice(edition.length-1,0,...slots.map(([n,title])=>({n,title,kind:'drama',status:'beta',artist:'Sword Lord Gideon Ministries',text:'Temporary synthetic reading. Final Seed Audio recording not approved.'})));
+            betaTimeline.splice(betaTimeline.length-1,1,...slots.map(([n,,start,end])=>({n,start,end})),{n:'closing',start:3261.77959,end:3285.08082});
+           }
+           whole=betaTimeline.at(-1).end;seek.max=whole;
+           index=-1;failedPosition=null;pendingPosition=0;shouldPlay=false;
+           drawTimeline();audio.src=blob||audioUrl;audio.load();jump(0,0,false);
+           exitBeta.hidden=!blob;
+           msg.textContent=blob?'Private preview ready. Tap Play or choose a chapter.':'Public edition restored.';
+          }
+          f.addEventListener('change',()=>{
+           const file=f.files?.[0];f.value='';if(!file)return;
+           if(file.size!==39421441||!file.name.toLowerCase().endsWith('.mp3')){
+            msg.textContent='Choose the IMMANUEL private beta workprint MP3, not the original ZIP.';return;
+           }
+           switchEdition(URL.createObjectURL(file));
+          });
+          exitBeta.addEventListener('click',()=>switchEdition(null));
+          """
+          p.write_text(j)
           PY
           find public -name '*.mjs' -print0 | xargs -0 -n1 node --check
       - uses: actions/upload-pages-artifact@v3
