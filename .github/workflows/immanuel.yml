@@ -173,6 +173,116 @@ jobs:
           j=j.replace("b.type='button';b.disabled=true;b.dataset.chapter=n;b.dataset.unavailable='true';","b.type='button';b.dataset.chapter=n;if(Number(n)>=14)b.addEventListener('click',()=>location.assign('chapters-14-25.html#chapter-'+n));else{b.disabled=true;b.dataset.unavailable='true';}")
           j=j.replace("const status=row.hearted?'Hearted song · not in this player':row.production==='Private radio theatre beta'?'BETA · open the private workprint':'No finished recording in this player';","const status=Number(n)>=14?(row.hearted?'Hearted song · Suno player':'Radio theatre BETA'):'No verified recording';")
           assert 'location.assign' in j;p.write_text(j)
+          # Build the main player's sources from the same public chapter release.
+          import base64,hashlib
+          raw_rows=re.search(r'const tracks=(\[.*?\]);\nconst get',continuation,re.S)[1]
+          rows=json.loads('['+raw_rows.split('},',1)[1])
+          songs={str(x['chapter']):{'title':x['title'],'id':x['song']} for x in rows if x.get('song')}
+          assert sorted(songs)==['15','16','19','21','22','23','24','25'] and all(re.fullmatch('[a-f0-9-]{36}',v['id']) for v in songs.values())
+          expected={14:(86.832,'1f1b61344524'),17:(45.432,'f40d4735af45'),18:(59.856,'671e40c69056'),20:(58.92,'f6cb54e49358')}
+          roles={'N':'Narrator','Y':'Yosef','A':'Angel','M':'Miriam','S1':'Shepherd 1','S2':'Shepherd 2','H':'Heavenly Host'}
+          cue_text={14:r'''1.2|11.575|N|Miriam was pledged to be married to Yosef. Before they came together, she was found to be pregnant through the Ruach HaKodesh, the Holy Spirit.
+          12.825|15.95|Y|Miriam… mah zeh? What is this?
+          16.8|20.925|Y|HaTorah omret… The Law says I may dismiss her.
+          21.825|28.275|Y|Aval… but I will not expose her. I will release her quietly. B’seter. In secret.
+          29.575|36|N|But as he thought about these things, an angel of the Lord appeared to him in a dream.
+          37.15|45.7|A|Yosef ben David. Do not be afraid to take Miriam home as your wife. What is conceived in her is from the Ruach HaKodesh.
+          46.4|55.125|A|She will give birth to a son, and you are to give him the name Yeshua. Ki hu yoshia et amo. For he will save his people from their sins.
+          56.525|69.15|N|All this took place to fulfill what the Lord had said through the prophet: The virgin will conceive and give birth to a son, and they will call him Immanuel, which means, God with us.
+          70.55|85.025|N|When Yosef woke up, he did what the angel of the Lord had commanded him. He took Miriam as his wife, but did not consummate their marriage until she gave birth to a son. And he gave him the name Yeshua.''',17:r'''1.2|5.375|N|While they were there, the time came for her to give birth.
+          6.475|10.25|M|Yosef… zeh hazman. This is the time.
+          11|14|Y|I am here. I am not leaving.
+          15.2|25.75|N|She gave birth to her firstborn son. She wrapped him in swaddling cloths and laid him in a manger, because there was no place for them in the guest room.
+          27.15|30.9|Y|Yeshua… Immanuel. God is with us.
+          31.8|34.55|M|He is here. The promise… is here.
+          36.1|43.575|N|For to us a child is born. To us a son is given. And the government will be upon his shoulders.''',18:r'''1.2|7.225|S1|Ha’tzon shokhevet. The flock is lying down. Keep the fire low.
+          7.825|12.275|S2|The heavens are crowded tonight. More stars than I have ever counted.
+          13.325|14.8|S1|What…?
+          15.9|21.325|A|Do not be afraid. I bring you good news of great joy that will be for all the people.
+          22.025|27.775|A|Today in the city of David a Savior has been born to you. He is Messiah the Lord.
+          28.425|34.5|A|This will be a sign for you: you will find a baby wrapped in swaddling cloths and lying in a manger.
+          35.8|41.2|H|Kavod l’Elohim bamromim. Glory to God in the highest.
+          41.85|48.575|H|U’va’aretz shalom b’anshei r’tzono. And on earth peace among those with whom he is pleased!
+          50.225|51.775|S2|Did you hear…?
+          52.625|57.9|S1|Lekhu v’nir’eh. Let us go and see this thing that has happened.''',20:r'''1.2|10.375|N|When the eight days had passed for his circumcision, he was named Yeshua, the name the angel had given him before he was conceived.
+          11.325|14.975|M|Hu katan kol kakh. He is so small.
+          15.525|19.55|Y|V’hu Adon hakol. And he is Lord of all.
+          20.45|31.675|N|As God said to Avraham: Every male among you shall be circumcised. It shall be the sign of the covenant between me and you, for the generations to come.
+          32.875|35.6|M|Yeshua. The Lord saves.
+          36.35|42.675|Y|Ki hu yoshia et amo me’chatoteihem. For he will save his people from their sins.
+          43.625|46.825|M|He does not cry long. Even now.
+          47.525|49|Y|Even now.
+          49.9|57.05|N|And the child grew, and became strong, filled with wisdom. And the grace of God was upon him.'''}
+          main_betas=[]
+          for row in rows:
+              n=row['chapter']
+              if n not in expected: continue
+              content=base64.b64decode(row['audio'],validate=True); duration,digest=expected[n]
+              assert hashlib.sha256(content).hexdigest().startswith(digest),f'RT-{n} cue/audio revision mismatch'
+              media=f'media/rt-{n}-new-cast-beta.mp3';(root/media).write_bytes(content)
+              cues=[]
+              for line in cue_text[n].splitlines():
+                  a,b,who,text=line.split('|',3); assert 0<=float(a)<float(b)<duration
+                  cues.append({'start':float(a),'stop':float(b),'role':roles[who],'text':text})
+              main_betas.append({'n':str(n),'title':row['title'],'duration':duration,'original':media,'cues':cues})
+          assert len(main_betas)==4 and sum(len(x['cues']) for x in main_betas)==35
+          (root/'main-beta.mjs').write_text('export const sunoTracks='+json.dumps(songs,ensure_ascii=False)+';\nexport const mainBetas='+json.dumps(main_betas,ensure_ascii=False)+';\n')
+          p=root/'index.html';h=p.read_text().replace('edition.mjs?v=public-chapters','edition.mjs?v=unified-suno-beta').replace('href="listening.css"','href="listening.css?v=unified-suno-beta"')
+          h=re.sub(r'(<p id="chapter-map-note" class="muted">).*?(</p>)',r'\1◇ Radio theatre beta plays here with Follow Along. ♫ Suno opens in a listening window and is selected manually. Chapter 12 has no verified recording.\2',h,count=1)
+          modal_html='''<dialog class="scripture-dialog listening-dialog" id="suno-window" aria-labelledby="suno-window-title" aria-describedby="suno-window-help"><header><h2 id="suno-window-title">Listen on Suno</h2><form method="dialog"><button type="submit" aria-label="Close Suno player" autofocus>×</button></form></header><div class="listening-dialog-scroll"><div id="suno-window-player"></div><p id="suno-window-help">Play the song here through Suno. Close this window to return to the timeline.</p><p><a id="suno-window-link" target="_blank" rel="noopener noreferrer">Open on Suno ↗</a></p></div></dialog>'''
+          assert h.count('</body>')==1 and 'opens in a listening window' in h
+          p.write_text(h.replace('</body>',modal_html+'\n</body>'))
+          p=root/'listening.css';p.write_text(p.read_text()+'''\n#edition-timeline button[data-stage="suno"]{color:#f5a973;border-color:#cd8355;border-style:dashed}#suno-window iframe{border:0;width:100%;height:245px;border-radius:8px}#suno-window form button{min-width:44px;min-height:44px}''')
+          p=root/'edition.mjs'; j=p.read_text()
+          j="import {sunoTracks,mainBetas} from './main-beta.mjs';\n"+j
+          j=j.replace('const edition=[...chapterEdition,closing];',"const edition=[...chapterEdition,...mainBetas.map(x=>({...x,kind:'drama',status:'beta',artist:'Sword Lord Gideon Ministries',takeNote:'Temporary BETA · new cast'})),closing];",1)
+          j=j.replace('],closingTiming];','],closingTiming];') if False else j
+          anchor='})),closingTiming];'
+          assert anchor in j
+          j=j.replace(anchor,'''}))];
+          let endTime=closingTiming.start;
+          for(const beta of mainBetas){betaTimeline.push({n:beta.n,start:endTime,end:endTime+beta.duration});endTime+=beta.duration;}
+          betaTimeline.push({...closingTiming,start:endTime,end:endTime+closingTiming.end-closingTiming.start});''',1)
+          j=j.replace("streamBase=0,streamChapter='00';","streamBase=0,streamChapter='main';",1)
+          j=j.replace('function drawTimeline(){',r'''const sunoDialog=$('suno-window'), sunoBox=$('suno-window-player');
+          let sunoTrigger=null;
+          function openSuno(n,button){
+           const song=sunoTracks[n];if(!song)return;
+           cancelRestore();if(!audio.paused||shouldPlay){serial++;shouldPlay=false;audio.pause();paint();}
+           sunoTrigger=button;button?.setAttribute('aria-expanded','true');
+           $('suno-window-title').textContent='Chapter '+n+' · '+song.title;
+           $('suno-window-link').href='https://suno.com/song/'+song.id;
+           const frame=document.createElement('iframe');frame.title=song.title+' · Suno player';frame.src='https://suno.com/embed/'+song.id;frame.allow='autoplay';sunoBox.replaceChildren(frame);
+           if(!sunoDialog.open)sunoDialog.showModal();
+          }
+          sunoDialog.addEventListener('close',()=>{sunoBox.replaceChildren();if(sunoTrigger?.isConnected){sunoTrigger.setAttribute('aria-expanded','false');sunoTrigger.focus({preventScroll:true});}sunoTrigger=null;});
+          function drawTimeline(){''',1)
+          j=j.replace("b.type='button';b.dataset.chapter=n;if(Number(n)>=14)b.addEventListener('click',()=>location.assign('chapters-14-25.html#chapter-'+n));else{b.disabled=true;b.dataset.unavailable='true';}","b.type='button';b.dataset.chapter=n;if(sunoTracks[n]){b.dataset.stage='suno';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls','suno-window');b.setAttribute('aria-expanded','false');b.addEventListener('click',()=>openSuno(n,b));}else{b.disabled=true;b.dataset.unavailable='true';}")
+          j=j.replace("b.textContent=n+(row.hearted?' ♥':row.production==='Private radio theatre beta'?' ◇':'');","b.textContent=n+(sunoTracks[n]?' ♫':'');")
+          j=j.replace('readCues=recordingCues[item.n]??','readCues=(!privateSrc?item.cues:undefined)??recordingCues[item.n]??',1)
+          j=j.replace('display(locate(t+.015));',"const vi=(!privateSrc&&streamChapter!=='main')?edition.findIndex(x=>x.n===streamChapter):locate(!privateSrc?Math.min(t+.015,closingTiming.start-.001):t+.015);\n if(vi>=0)display(vi);",1)
+          low=j.index(' if(false&&(direct||target<streamBase)')
+          high=j.index(' if(failedPosition!==null){failedPosition=target',low)
+          j=j[:low]+r''' const chosen=edition[i];
+           const key=privateSrc?'private':chosen.original&&chosen.status==='beta'?row.n:row.n==='closing'?'closing':'main';
+           const src=privateSrc||((key!=='main'&&key!=='closing')?chosen.original:audioUrl);
+           const newBase=key==='main'||key==='private'?0:key==='closing'?row.start-closingTiming.start:row.start;
+           const changed=audio.getAttribute('src')!==src;
+           streamChapter=key;streamBase=newBase;audio.dataset.streamBase=String(newBase);
+           if(changed){
+            serial++;shouldPlay=false;failedPosition=null;pendingPosition=target;
+            audio.src=src;audio.load();
+            if(continuePlaying)void start();else{audio.pause();note.textContent='Ready · tap Play to listen.';}
+            paint();return;
+           }
+          '''+j[high:]
+          j=j.replace("audio.addEventListener('ended',()=>{\n serial++", "audio.addEventListener('ended',()=>{\n if(!privateSrc&&streamChapter!=='closing'){const last=streamChapter==='main'?edition.findIndex(x=>x.n===mainBetas[0].n)-1:edition.findIndex(x=>x.n===streamChapter);if(last>=0&&edition[last+1]){jump(last+1,0,true,true);return;}}\n serial++",1)
+          j=j.replace("for(const e of ['timeupdate','seeked'])audio.addEventListener(e,paint);", "audio.addEventListener('timeupdate',()=>{if(!privateSrc&&streamChapter==='main'&&pendingPosition===null&&!audio.paused&&audio.currentTime>=closingTiming.start){const i=edition.findIndex(x=>x.n===mainBetas[0].n);jump(i,0,true,true);return;}paint();});\naudio.addEventListener('seeked',paint);",1)
+          j=j.replace('edition.splice(edition.length-1,0,...slots.map','edition.splice(edition.length-1-mainBetas.length,mainBetas.length,...slots.map',1)
+          j=j.replace('betaTimeline.splice(betaTimeline.length-1,1,...slots.map','betaTimeline.splice(betaTimeline.length-1-mainBetas.length,mainBetas.length+1,...slots.map',1)
+          j=j.replace('drawTimeline();audio.src=blob||audioUrl;audio.load();jump(0,0,false);','drawTimeline();streamBase=0;streamChapter=blob?\'private\':\'main\';audio.src=blob||audioUrl;audio.load();jump(0,0,false);',1)
+          assert 'sunoDialog.showModal()' in j and 'newBase' in j and 'mainBetas.length+1' in j
+          p.write_text(j)
           PY
           find public -name '*.mjs' -print0 | xargs -0 -n1 node --check
       - uses: actions/upload-pages-artifact@v3
