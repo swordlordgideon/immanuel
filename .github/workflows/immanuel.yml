@@ -24,7 +24,7 @@ jobs:
           dest='https://swordlordgideon.github.io/immanuel/'
           rx=re.compile(r"""(?i)(?:['"]|url\()((?:\./|/)?[a-z0-9_./-]+\.(?:mjs|js|css|png|jpe?g|webp|svg|mp3|woff2?|ics|txt|md|html|json))(?=[?'")\s#])""")
           def load(p):
-              url=u.urljoin(base,p if p!='index.html' else '')
+              url=u.urljoin(dest if p.endswith('.mp3') else base,p if p!='index.html' else '')
               try:
                   with r.urlopen(url,timeout=30) as f:
                       ct=f.headers.get('Content-Type',''); b=f.read()
@@ -54,6 +54,35 @@ jobs:
           (root/'.nojekyll').touch()
           for f in ['index.html','edition.mjs','edition-data.mjs','edition-jumps.mjs','scripture-window.mjs','styles.css','album-register.mjs']:
               assert (root/f).is_file(), f
+          from html import escape
+          cull='Rejected|3.5👍;3.5👍|2👎;4❤️|3.5👍;3.5👎|5❤️;2👎|4.5❤️;3👍|4👍;4👍|3👍;5❤️|5👍;4👍|4👍;3|4❤️;4❤️|4👍;3👎|3👍;4👍|4❤️;2👎|3👍;3.5👍|4❤️;4❤️|3👍;3👍|4👍;3👍|3👍;4❤️|4👍;3👎|3👎;3👍|4❤️;4❤️|3👍;3👍|4❤️;4❤️|5👍;5❤️|4👍'
+          records=[]; selections={}
+          for i,pair in enumerate(cull.split(';'),1):
+              for j,label in enumerate(pair.split('|'),1):
+                  n=f'{i:02d}'; match=re.match(r'^\d+(?:\.\d+)?',label); score=float(match.group()) if match else None
+                  heart='❤️' in label
+                  records.append(dict(chapter=n,version=j,rating=score,favorite=heart,thumb='up' if '👍' in label else 'down' if '👎' in label else None,rejected=label=='Rejected'))
+                  if heart: selections[n]=f'V{j} · {score:g}★'
+          assert len(records)==50 and len(selections)==15 and round(sum(x['rating'] for x in records if x['favorite'])/15,2)==4.23
+          rt_notes={k:['Radio theatre exists','Preserve the existing recording.'] for k in ('01','02','06','07')}
+          rt_notes['02']=['Approved radio theatre','Existing take explicitly approved.']
+          rt_notes['09']=['Reference take only','Existing five-minute take has errors in the second half; no final master approved.']
+          rt_notes['12']=['Unverified radio theatre','No completed radio theatre take verified. The two song takes are not radio theatre.']
+          rt_notes.update({k:['Radio theatre needed','No final take yet.'] for k in ('14','17','18','20')})
+          (root/'master-cull.json').write_text(json.dumps({'productionWall':25,'plannedChapters':32,'auditionedChapters':25,'heartedSongs':15,'averageRating':4.23,'musicSpending':0,'recordings':records},ensure_ascii=False,indent=2))
+          p=root/'album-register.mjs';s=p.read_text()
+          s=re.sub(r'const selections=.*?;\n','const selections='+json.dumps(selections,ensure_ascii=False)+';\n',s,count=1)
+          s=re.sub(r'const dramaNotes=.*?;\n','const dramaNotes='+json.dumps(rt_notes,ensure_ascii=False)+';\n',s,count=1)
+          for a,b in [('auditioned:18,recordings:36,hearted:10,dramaDesignated:14,awaiting:14,average:4.25','auditioned:25,recordings:50,hearted:15,dramaDesignated:10,awaiting:7,average:4.23'),("auditioned=i<15||['16','24'].includes(n)",'auditioned=i<25'),('i>=24','i>=25'),('Number(row.n)<=24','Number(row.n)<=25'),('Number(row.n)>24','Number(row.n)>25'),('01–24 · production wall','01–25 · production wall'),('25–32 · beyond','26–32 · beyond'),('18 out of 32','25 out of 32'),('18 of 32','25 of 32'),("'Song recordings logged','36'","'Song recordings logged','50'"),("'Hearted song decisions','10'","'Hearted song decisions','15'"),("'Radio theatre needed','8'","'Radio theatre needed','4'"),("'Beyond production wall','8'","'Beyond production wall','7'"),('4.25 / 5','4.23 / 5'),('Production handover totals. Auditioned songs, available private audio, and public release are separate. Nothing in this register clears a recording for public release.','Production wall: Chapter 25. Musical auditions: 78.1%. Recorded and approved are separate from availability in the continuous player.')]:s=s.replace(a,b)
+          assert '25 of 32' in s and '25–32 · beyond' not in s;p.write_text(s)
+          p=root/'index.html';s=p.read_text().replace('15 of 32 chapters auditioned','25 of 32 chapters auditioned').replace('14 of 32 chapters auditioned','25 of 32 chapters auditioned')
+          s=s.replace('The continuous private edition','The continuous listening edition').replace('Chapter 15 is approved on Suno but isn’t in the player yet.','The continuous player is unchanged. The register below lists all 15 album selections, including newer takes not yet cleared for this player.')
+          rows=''.join('<tr><th scope="row">'+f'{i:02d}'+'</th>'+''.join('<td>'+escape(c)+'</td>' for c in pair.split('|'))+'<td>'+('Music' if f'{i:02d}' in selections else 'Radio theatre')+'</td></tr>' for i,pair in enumerate(cull.split(';'),1))
+          table='<details class="album-register-list" id="master-cull"><summary>Master CULL · 50 recording decisions</summary><div style="overflow-x:auto"><table><caption>Chapters 01–25 · original reviews</caption><thead><tr><th>Chapter</th><th>V1</th><th>V2</th><th>Format</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>'
+          assert 'id="album-register"' in s
+          s=re.sub(r'(<div\b[^>]*\bid="album-register"[^>]*>\s*</div>)',lambda m:m[1]+table,s,count=1)
+          assert 'id="master-cull"' in s
+          p.write_text(s)
           PY
           find public -name '*.mjs' -print0 | xargs -0 -n1 node --check
       - uses: actions/upload-pages-artifact@v3
