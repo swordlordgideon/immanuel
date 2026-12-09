@@ -1,0 +1,64 @@
+name: Publish IMMANUEL listening room
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: immanuel-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Build the public listening room
+        run: |
+          python - <<'PY'
+          import concurrent.futures as cf, pathlib, re, urllib.parse as u, urllib.request as r, json
+          root=pathlib.Path('public'); root.mkdir()
+          base='https://chanokh-pilot.gideonfunk.chatgpt.site/'
+          dest='https://swordlordgideon.github.io/immanuel/'
+          rx=re.compile(r"""(?i)(?:['"]|url\()((?:\./|/)?[a-z0-9_./-]+\.(?:mjs|js|css|png|jpe?g|webp|svg|mp3|woff2?|ics|txt|md|html|json))(?=[?'")\s#])""")
+          def load(p):
+              url=u.urljoin(base,p if p!='index.html' else '')
+              try:
+                  with r.urlopen(url,timeout=30) as f:
+                      ct=f.headers.get('Content-Type',''); b=f.read()
+                  if not p.endswith('.html') and 'text/html' in ct: raise ValueError(ct)
+              except Exception as e:
+                  print('Optional or missing:',p,str(e)); return set()
+              path=root/p; path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b)
+              if path.suffix not in ('.html','.css','.mjs','.js','.json'): return set()
+              return {x for m in rx.finditer(b.decode('utf-8','replace')) if (x:=u.urlparse(u.urljoin(url,m[1])).path.lstrip('/')) and not x.startswith(('.','api/','cdn-cgi/')) and '..' not in x and x!='earlier-pilot.html'}
+          pending={'index.html','media/immanuel-continuous-chapters-01-13.mp3'}; seen=set()
+          with cf.ThreadPoolExecutor(max_workers=10) as ex:
+              while current:=pending-seen:
+                  seen|=current;pending=set().union(*ex.map(load,sorted(current)))
+          assert (root/'media/immanuel-continuous-chapters-01-13.mp3').stat().st_size==24036456
+          p=root/'edition.mjs';s=p.read_text(); assert 'api/listening-audio?v=direct-chapters' in s
+          s=s.replace('api/listening-audio?v=direct-chapters','media/immanuel-continuous-chapters-01-13.mp3').replace('request:canResume?globalThis.fetch.bind(globalThis):null','request:null').replace('if((direct||target<streamBase)&&editionJumps','if(false&&(direct||target<streamBase)&&editionJumps').replace('Private beta · continuous playback.','Public listening edition · continuous playback.').replace('Intro / Private preview','Intro / Welcome');p.write_text(s)
+          p=root/'index.html';s=p.read_text();assert 'edition-audio' in s and 'chapter' in s
+          for mod in ('track-review','support-ledger','support-method','support-budget','opacity-preview'):
+              s=re.sub(r'<script type="module" src="'+mod+r'\.mjs[^"]*"></script>','',s)
+          s=s.replace('IMMANUEL — Private Pitch Pack','IMMANUEL — The Word Became Flesh').replace('Private working edition','Public listening edition').replace('Private beta · continuous playback.','Public listening edition · continuous playback.').replace('per internet connection using a protected fingerprint, not a stored IP address','in this browser').replace('href="earlier-pilot.html"',f'href="{base}earlier-pilot.html"')
+          s=s.replace('<details id="track-review"',f'<p><a href="{base}#track-review">Rate or review on the original listening site</a>.</p><details hidden id="track-review"').replace('<form id="poster-rating"',f'<p><a href="{base}">Vote for artwork on the original listening site</a>.</p><form hidden id="poster-rating"');s=s.replace('<section id="mini-player-review"','<section hidden id="mini-player-review"').replace('<div id="donate-instructions"',f'<p><a href="{base}">Current giving information</a></p><div id="donate-instructions"');p.write_text(s)
+          p=root/'album-register.mjs';s=p.read_text();hearts={'03':'V1 · 4★','04':'V2 · 5★','05':'V2 · 4.5★','08':'V1 · 5★','10':'V2 · 4★','11':'V1 · 4★','13':'V2 · 4★','15':'V2 · 4★','16':'V1 · 4★','24':'V1 · 4★'}
+          notes={k:['Radio theatre exists','Approved.' if k=='02' else 'Recording in the listening room.'] for k in ['01','02','06','07']};notes.update({k:['Verify recording','No final master verified.'] for k in ['09','12']});notes.update({k:['Radio theatre needed','No finished audio to add.'] for k in ['14','17','18','19','20','21','22','23']})
+          s=re.sub(r'const hearts=new Set\(.*?\);','const selections='+json.dumps(hearts,ensure_ascii=False)+';\nconst hearts=new Set(Object.keys(selections));',s,count=1,flags=re.S);s=re.sub(r'const dramaNotes=\{.*?\n\};','const dramaNotes='+json.dumps(notes)+';',s,count=1,flags=re.S)
+          for a,b in [('auditioned:15,recordings:30,hearted:8,dramaDesignated:7,awaiting:17,average:4.31','auditioned:18,recordings:36,hearted:10,dramaDesignated:14,awaiting:14,average:4.25'),("auditioned=i<albumHandover.auditioned","auditioned=i<15||['16','24'].includes(n)"),("!auditioned?'Awaiting song auditions':hearted?'Hearted song':'No hearted song'","hearted?'Hearted song · '+selections[n]:drama?'Radio theatre':i>=24?'Beyond production wall':auditioned?'No hearted song':'Audition status not itemized'"),('if(row.auditioned){','if(Number(row.n)<=24){'),('row=>row.auditioned','row=>Number(row.n)<=24'),('row=>!row.auditioned','row=>Number(row.n)>24'),('Chapters 01–15 · production & private playback','Chapters 01–24 · production wall'),('Chapters 16–32 · awaiting song auditions','Chapters 25–32 · beyond the production wall'),('15 out of 32','18 out of 32'),("'15 of 32'","'18 of 32'"),("'30'","'36'"),("'Hearted song decisions','8'","'Hearted song decisions','10'"),("'Designated for drama','7'","'Existing radio theatre','4'],['Radio theatre needed','8'],['Verify recording','2'"),("'Awaiting auditions','17'","'Beyond production wall','8'"),('4.31 / 5','4.25 / 5'),('Private playback available','In the player'),('Open private take on Suno','Listen on Suno')]:s=s.replace(a,b)
+          assert '18 of 32' in s and 'production wall' in s;p.write_text(s)
+          (root/'.nojekyll').touch()
+          for f in ['index.html','edition.mjs','edition-data.mjs','edition-jumps.mjs','scripture-window.mjs','styles.css','album-register.mjs']:
+              assert (root/f).is_file(), f
+          PY
+          find public -name '*.mjs' -print0 | xargs -0 -n1 node --check
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - name: Publish verified build
+        id: release
+        uses: actions/deploy-pages@v4
