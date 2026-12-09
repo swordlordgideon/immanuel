@@ -158,6 +158,21 @@ jobs:
           assert 'dataset.unavailable' in j and 'n.dataset.playIndex===String(i)' in j
           p.write_text(j)
           p=root/'listening.css'; p.write_text(p.read_text()+'\n#edition-timeline button[data-unavailable]{opacity:.78;border-style:dashed;cursor:default;box-shadow:none}\n#chapter-map-note{font-size:.84rem;margin:.5rem 0}\n')
+          url='https://raw.githubusercontent.com/swordlordgideon/immanuel/'+__import__('os').environ['GITHUB_SHA']+'/chapters-14-25.html'
+          with r.urlopen(url,timeout=30) as response: continuation=response.read().decode('utf-8')
+          assert len(continuation)>2000000 and 'Listening room · Chapters 14–25' in continuation
+          continuation=continuation.replace('Chapters 14–25','Chapters 13–25').replace('Chapters 14 through 25','Chapters 13 through 25')
+          continuation=continuation.replace('const tracks=[','const tracks=[{chapter:13,title:"Voice in the Wilderness",song:null,file:"media/voice-in-the-wilderness-v2.mp3",audio:null},',1)
+          continuation=continuation.replace("a.src=src;get('media').append(a);if(play)","a.src=src;get('media').append(a);const dl=mk('a');dl.href=src;dl.download='RT-'+t.chapter+'-BETA.mp3';dl.textContent='Download this beta';get('guide').append(dl);if(play)",1)
+          continuation=continuation.replace("if(t.song){", "if(t.file){const a=mk('audio'); a.controls=true; a.preload='metadata'; a.src=t.file; get('media').append(a); if(play)a.play().catch(()=>{}); a.addEventListener('ended',()=>{if(index===i)choose(i+1,true);});}else if(t.song){",1).replace("(t.song?' · ♥ HEARTED SONG'", "((t.song||t.file)?' · ♥ HEARTED SONG'").replace("(t.song?' ♥'", "((t.song||t.file)?' ♥'")
+          (root/'chapters-14-25.html').write_text(continuation)
+          p=root/'index.html'; h=p.read_text().replace('edition.mjs?v=chapter-map-25','edition.mjs?v=public-chapters')
+          h=h.replace('Outlined chapters are not in this audio edition. Open the private workprint to play the beta readings.','Chapter 12 has no verified recording. <a href="chapters-14-25.html#chapter-13">Listen from Chapter 13 onward</a> or click any chapter from 14 to 25 below.')
+          assert 'Listen from Chapter 13 onward' in h;p.write_text(h)
+          p=root/'edition.mjs'; j=p.read_text()
+          j=j.replace("b.type='button';b.disabled=true;b.dataset.chapter=n;b.dataset.unavailable='true';","b.type='button';b.dataset.chapter=n;if(Number(n)>=14)b.addEventListener('click',()=>location.assign('chapters-14-25.html#chapter-'+n));else{b.disabled=true;b.dataset.unavailable='true';}")
+          j=j.replace("const status=row.hearted?'Hearted song · not in this player':row.production==='Private radio theatre beta'?'BETA · open the private workprint':'No finished recording in this player';","const status=Number(n)>=14?(row.hearted?'Hearted song · Suno player':'Radio theatre BETA'):'No verified recording';")
+          assert 'location.assign' in j;p.write_text(j)
           PY
           find public -name '*.mjs' -print0 | xargs -0 -n1 node --check
       - uses: actions/upload-pages-artifact@v3
