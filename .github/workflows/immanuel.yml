@@ -284,6 +284,75 @@ jobs:
           assert 'sunoDialog.showModal()' in j and 'newBase' in j and 'mainBetas.length+1' in j
           p.write_text(j)
           PY
+          python - <<'PY'
+          from pathlib import Path
+          import json, re
+          root=Path('public')
+          updates=[
+              ('26','Rachel Weeps','947c5486-b459-4f9d-8f59-fa7709331785',4,5,2),
+              ('27','Out of Egypt I Called My Son','3adcb890-a636-46f1-8af3-6c7b38df6b03',3,4,2),
+              ('28','Nazareth','12a8a4e4-b278-4c71-bf40-92f77ca87269',5,4,1),
+              ('29','The Word Became Flesh','4e233e60-36ba-4349-ac23-9c6b2e8c9a2a',4,4,1),
+              ('30','Maranatha','97740de3-7946-41d4-a6b8-5f2f2f781f9f',4,5,2),
+          ]
+          def once(s,a,b):
+              assert s.count(a)==1,a
+              return s.replace(a,b,1)
+          def edit(name,fn):
+              p=root/name; p.write_text(fn(p.read_text()))
+          path=root/'master-cull.json'; master=json.loads(path.read_text())
+          assert len(master['recordings'])==50
+          new_songs={}; new_selections={}; extra_rows=''
+          for n,title,sid,v1,v2,winner in updates:
+              new_songs[n]=dict(id=sid,title=title)
+              new_selections[n]=f'V{winner} · {(v1,v2)[winner-1]}★'
+              extra_rows+=f'<tr><th scope="row">{n}</th>'
+              for version,score in enumerate((v1,v2),1):
+                  heart=version==winner
+                  master['recordings'].append(dict(chapter=n,version=version,rating=score,favorite=heart,thumb='up',rejected=False))
+                  extra_rows+=f'<td>{score}👍{"❤️" if heart else ""}</td>'
+              extra_rows+='<td>Music</td></tr>'
+          ratings=[r['rating'] for r in master['recordings'] if r['favorite']]
+          assert (len(master['recordings']),len(ratings),sum(ratings))==(60,20,86.5)
+          master.update(productionWall=30,auditionedChapters=30,heartedSongs=20,averageRating=4.33)
+          path.write_text(json.dumps(master,ensure_ascii=False,indent=2)+'\n')
+          def add_mapping(s,key,new):
+              pattern=r'('+re.escape(key)+r'=)(\{[^\n]+\});'
+              m=re.search(pattern,s); assert m,key
+              old=json.loads(m[2]); assert not old.keys() & new.keys()
+              return s[:m.start(2)]+json.dumps(old|new,ensure_ascii=False)+s[m.end(2):]
+          edit('main-beta.mjs',lambda s:add_mapping(s,'sunoTracks',new_songs))
+          edit('edition.mjs',lambda s:once(s,'Number(row.n)<=25','Number(row.n)<=30'))
+          def register(s):
+              s=add_mapping(s,'selections',new_selections)
+              assert 'Number(row.n)<=25' in s
+              s=s.replace('Number(row.n)<=25','Number(row.n)<=30').replace('Number(row.n)>25','Number(row.n)>30')
+              for a,b in [
+                  ('auditioned:25,recordings:50,hearted:15,dramaDesignated:10,awaiting:7,average:4.23','auditioned:30,recordings:60,hearted:20,dramaDesignated:10,awaiting:2,average:4.33'),
+                  ('auditioned=i<25','auditioned=i<30'),('i>=25','i>=30'),
+                  ('01–25 · production wall','01–30 · production wall'),('26–32 · beyond','31–32 · beyond'),
+                  ('25 of 32','30 of 32'),("'Song recordings logged','50'","'Song recordings logged','60'"),
+                  ("'Hearted song decisions','15'","'Hearted song decisions','20'"),
+                  ("'Beyond production wall','7'","'Beyond production wall','2'"),
+                  ('4.23 / 5','4.33 / 5'),('Chapter 25. Musical auditions: 78.1%','Chapter 30. Musical auditions: 93.8%'),
+              ]: s=once(s,a,b)
+              s="import {sunoTracks} from './main-beta.mjs';\n"+s
+              s=once(s,"n==='15'?'Private Suno take · not integrated':'No completed drama take verified'","sunoTracks[n]?'Opens on Suno':drama?.[0]??'No audio verified'")
+              return once(s,"n==='15'?'https://suno.com/song/64295a31-891f-4646-a567-f51b8d286622':null","sunoTracks[n]?'https://suno.com/song/'+sunoTracks[n].id:null")
+          edit('album-register.mjs',register)
+          def landing(s):
+              for a,b in [
+                  ('edition.mjs?v=unified-suno-beta','edition.mjs?v=chapters-30'),
+                  ('Chapter timeline through Chapter 25','Chapter timeline through Chapter 30'),
+                  ('25 of 32 chapters auditioned','30 of 32 chapters auditioned'),
+                  ('The register below lists all 15 album selections, including newer takes not yet cleared for this player.','The register below lists all 20 album selections. Songs marked ♫ open their official Suno player; no new downloads were added.'),
+                  ('Master CULL · 50 recording decisions','Master CULL · 60 recording decisions'),
+                  ('Chapters 01–25 · original reviews','Chapters 01–30 · original reviews'),
+              ]: s=once(s,a,b)
+              a=s.index('id="master-cull"'); b=s.index('</tbody>',a)
+              return s[:b]+extra_rows+s[b:]
+          edit('index.html',landing)
+          PY
           find public -name '*.mjs' -print0 | xargs -0 -n1 node --check
       - uses: actions/upload-pages-artifact@v3
         with:
