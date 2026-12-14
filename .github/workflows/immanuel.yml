@@ -378,6 +378,63 @@ jobs:
           python -m pip install playwright==1.64.1
           python -m playwright install --with-deps chromium --only-shell
           IMMANUEL_TEST_ROOT=public python smoke.py
+      - name: Update both edition lineups and enable historical cues
+        run: |
+          python - <<'PYCODE'
+          import pathlib, base64, zlib
+          payload = (
+            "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"
+          )
+          pathlib.Path("apply_editions.py").write_bytes(zlib.decompress(base64.b64decode(payload)))
+          PYCODE
+          python apply_editions.py public
+          node --check public/edition.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
