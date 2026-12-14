@@ -358,12 +358,12 @@ jobs:
         run: |
           python - <<'PY'
           import hashlib, io, os, pathlib, urllib.request, zipfile
-          url = "https://raw.githubusercontent.com/swordlordgideon/immanuel/" + os.environ["GITHUB_SHA"] + "/immanuel-dec11-refresh.zip"
+          url = "https://raw.githubusercontent.com/swordlordgideon/immanuel/" + os.environ["GITHUB_SHA"] + "/immanuel-rt17-18-previews.zip"
           with urllib.request.urlopen(url, timeout=45) as response:
-              bundle = response.read(8_000_000)
-          assert hashlib.sha256(bundle).hexdigest() == "b717bf14331f16cf15c81c7d06801f8d9c4653d0db68f1978e6267c65e2e8cdd", "Refresh bundle checksum mismatch"
-          names = {f"media/rt-{n}-dec11-beta.mp3" for n in ("09","12","14","17","20")}
-          names.add("media/rt-18-seed-audio-beta.mp3")
+              bundle = response.read(9_000_000)
+          assert hashlib.sha256(bundle).hexdigest() == "b46530f1c39124fa607545f70f6f25f12cc5b858affce0cae83bbbb50cefa209", "Refresh bundle checksum mismatch"
+          names = {f"media/rt-{n}-dec11-beta.mp3" for n in ("09","12","14","20")}
+          names.update(("media/rt-17-seed-audio-beta.mp3", "media/rt-18-seed-audio-beta.mp3"))
           names |= {"media/RT-06-515-BC-Bella.mp3", "media/RT-06-3246-AM-Bella.mp3", "media/RT-08-63-BC-Bella.mp3", "media/RT-07-164-BC-Bella.mp3", "media/RT-07-3598-AM-Bella.mp3", "build_refresh.py", "smoke.py", "smoke-native.mjs"}
           with zipfile.ZipFile(io.BytesIO(bundle)) as archive:
               assert len(archive.namelist()) == len(names) and set(archive.namelist()) == names
