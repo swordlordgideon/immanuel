@@ -354,6 +354,29 @@ jobs:
           edit('index.html',landing)
           PY
           find public -name '*.mjs' -print0 | xargs -0 -n1 node --check
+      - name: Apply and test approved December chapter refresh
+        run: |
+          python - <<'PY'
+          import hashlib, io, os, pathlib, urllib.request, zipfile
+          url = "https://raw.githubusercontent.com/swordlordgideon/immanuel/" + os.environ["GITHUB_SHA"] + "/immanuel-dec11-refresh.zip"
+          with urllib.request.urlopen(url, timeout=45) as response:
+              bundle = response.read(8_000_000)
+          assert hashlib.sha256(bundle).hexdigest() == "618162399e00922bae395dc37d9f133bb7733bffdbae6d1d1887f2c1132944e3", "Refresh bundle checksum mismatch"
+          names = {f"media/rt-{n}-dec11-beta.mp3" for n in ("09","12","14","17","18","20")}
+          names |= {"media/RT-06-515-BC-Bella.mp3", "media/RT-06-3246-AM-Bella.mp3", "media/RT-08-63-BC-Bella.mp3", "media/RT-07-164-BC-Bella.mp3", "media/RT-07-3598-AM-Bella.mp3", "build_refresh.py", "smoke.py", "smoke-native.mjs"}
+          with zipfile.ZipFile(io.BytesIO(bundle)) as archive:
+              assert len(archive.namelist()) == len(names) and set(archive.namelist()) == names
+              for name in names:
+                  path = pathlib.Path("public" if name.startswith("media/") else ".") / name
+                  path.parent.mkdir(parents=True, exist_ok=True)
+                  path.write_bytes(archive.read(name))
+          PY
+          python build_refresh.py public
+          node --check public/edition.mjs
+          IMMANUEL_TEST_ROOT=./public node smoke-native.mjs
+          python -m pip install playwright==1.58.2
+          python -m playwright install --with-deps chromium --only-shell
+          IMMANUEL_TEST_ROOT=public python smoke.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
