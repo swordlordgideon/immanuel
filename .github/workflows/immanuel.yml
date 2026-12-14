@@ -435,6 +435,22 @@ jobs:
           PYCODE
           python apply_editions.py public
           node --check public/edition.mjs
+      - name: Verify and version the new audio player
+        run: |
+          python - <<'PYCODE'
+          from pathlib import Path
+          root = Path('public')
+          player = (root/'edition.mjs').read_text()
+          index = (root/'index.html').read_text()
+          for chapter in (17, 18):
+              name = f'media/rt-{chapter}-seed-audio-beta.mp3'
+              assert (root/name).is_file() and name in player and name in index, name
+          old = 'src="edition.mjs?v=final-cull-year-1"'
+          assert index.count(old) == 1
+          new = 'edition-rt17-18-previews.mjs'
+          (root/new).write_text(player)
+          (root/'index.html').write_text(index.replace(old, f'src="{new}"'))
+          PYCODE
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
