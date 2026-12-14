@@ -361,8 +361,9 @@ jobs:
           url = "https://raw.githubusercontent.com/swordlordgideon/immanuel/" + os.environ["GITHUB_SHA"] + "/immanuel-dec11-refresh.zip"
           with urllib.request.urlopen(url, timeout=45) as response:
               bundle = response.read(8_000_000)
-          assert hashlib.sha256(bundle).hexdigest() == "618162399e00922bae395dc37d9f133bb7733bffdbae6d1d1887f2c1132944e3", "Refresh bundle checksum mismatch"
-          names = {f"media/rt-{n}-dec11-beta.mp3" for n in ("09","12","14","17","18","20")}
+          assert hashlib.sha256(bundle).hexdigest() == "f0a5f720118ac5893a6eea924d39957e86dcfae3ff479c287b192122eb3e5fa9", "Refresh bundle checksum mismatch"
+          names = {f"media/rt-{n}-dec11-beta.mp3" for n in ("09","12","14","17","20")}
+          names.add("media/rt-18-seed-audio-beta.mp3")
           names |= {"media/RT-06-515-BC-Bella.mp3", "media/RT-06-3246-AM-Bella.mp3", "media/RT-08-63-BC-Bella.mp3", "media/RT-07-164-BC-Bella.mp3", "media/RT-07-3598-AM-Bella.mp3", "build_refresh.py", "smoke.py", "smoke-native.mjs"}
           with zipfile.ZipFile(io.BytesIO(bundle)) as archive:
               assert len(archive.namelist()) == len(names) and set(archive.namelist()) == names
@@ -374,7 +375,7 @@ jobs:
           python build_refresh.py public
           node --check public/edition.mjs
           IMMANUEL_TEST_ROOT=./public node smoke-native.mjs
-          python -m pip install playwright==1.58.2
+          python -m pip install playwright==1.64.1
           python -m playwright install --with-deps chromium --only-shell
           IMMANUEL_TEST_ROOT=public python smoke.py
       - uses: actions/upload-pages-artifact@v3
