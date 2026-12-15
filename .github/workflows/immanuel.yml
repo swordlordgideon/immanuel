@@ -630,7 +630,7 @@ jobs:
           PY
       - uses: actions/upload-pages-artifact@v3
         with:
-        path: public
+            path: public
       - name: Publish verified build
-      id: release
-      uses: actions/deploy-pages@v4
+        id: release
+        uses: actions/deploy-pages@v4
