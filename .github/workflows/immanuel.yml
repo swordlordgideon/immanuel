@@ -624,8 +624,8 @@ jobs:
                       except Exception:
                           if attempt==2: raise
                           time.sleep(5)
-            assert len(b)>100000 and (b[:3]==b'ID3' or (b[0]==255 and (b[1]&224)==224)), name
-            (media/name).write_bytes(b)
+              assert len(b)>100000 and (b[:3]==b'ID3' or (b[0]==255 and (b[1]&224)==224)), name
+              (media/name).write_bytes(b)
           files={'19':'media/immanuel-19-shepherds-beneath-the-stars.mp3','22':'media/immanuel-22-star-of-the-east.mp3','25':'media/immanuel-25-flight-into-egypt.mp3','27':'media/immanuel-27-out-of-egypt.mp3','28':'media/immanuel-28-nazareth.mp3'}
           ip=root/'index.html'; ih=ip.read_text()
           mod='edition-rt17-18-previews.mjs' if 'edition-rt17-18-previews.mjs' in ih else 'edition.mjs'
