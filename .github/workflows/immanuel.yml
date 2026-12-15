@@ -582,8 +582,7 @@ jobs:
           node --check public/radio-theatre-previews-v1.mjs
           node --check public/edition-rt17-18-previews.mjs
       - name: Add hearted songs, radio theatre and chapters pages
-        # Keep this draft import disabled: Drive downloads failed, and release rights are not verified.
-        if: ${{ false }}
+        # Enabled per Sword's direction 2026-12-14: hearted songs play from site media files in the timeline.
         run: |
           python - <<'PY'
           from pathlib import Path
