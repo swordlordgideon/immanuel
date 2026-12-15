@@ -451,6 +451,64 @@ jobs:
           (root/new).write_text(player)
           (root/'index.html').write_text(index.replace(old, f'src="{new}"'))
           PYCODE
+      - name: Add verified radio theatre previews
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from urllib.request import urlopen
+          from html import escape
+          import os, re, hashlib
+          root=Path('public')
+          rows=[('10','Miriam','miriam','opCt32Mf','1:24'),('13','Voice in the Wilderness','voice-in-the-wilderness','osLQI5nX','3:28'),('16','No Room','no-room','oL8LJ8hk','1:48'),('29','The Word Became Flesh','the-word-became-flesh','oX8jkcKW','3:38'),('30','Maranatha','maranatha','oBTdQ9Ke','1:27'),('31','Shalom — Peace Upon the Earth','shalom-peace-upon-the-earth','or3sNcqT','2:37'),('32','Immanuel — Grand Finale','immanuel-grand-finale','oBAjP9yK','4:45')]
+          base='https://raw.githubusercontent.com/swordlordgideon/immanuel/'+os.environ['GITHUB_SHA']+'/'
+          items=[]
+          for n,title,slug,source,duration in rows:
+              name=f'immanuel-rt-{n}-{slug}-preview.mp3'
+              url=f'media/{name}'
+              with urlopen(base+source+'.mp3',timeout=45) as response:
+                  b=response.read(8000000)
+              assert 100000<len(b)<8000000 and (b[:3]==b'ID3' or (b[0]==255 and (b[1]&224)==224)), source
+              if n=='10': assert hashlib.sha256(b).hexdigest()=='32ebb7f9d0caf45fd9b846342bab5daf2ed70c9eeba786535719595af4ba2ee2'
+              (root/url).write_bytes(b)
+              items.append(f'<li id="rt-preview-{n}"><strong>RT-{n} · {escape(title)}</strong> <small>Preview · {duration}</small> <button data-rt-src="{url}" type="button" aria-label="Play RT-{n}: {escape(title,quote=True)}">Play</button> <a href="{url}" download="{name}">Download MP3</a></li>')
+          section='''<section class="edition-thanks" id="radio-theatre-previews" aria-labelledby="rt-preview-heading">
+          <h2 id="rt-preview-heading">New radio theatre previews</h2>
+          <p>Listen in chapter order or download any preview. These are working takes, not final performances.</p>
+          <p id="rt-preview-now" role="status">Choose a chapter, or play all seven previews.</p>
+          <audio id="rt-preview-player" controls preload="none" aria-label="Radio theatre preview player"></audio>
+          <p><button id="rt-preview-start" type="button">Play all previews</button></p>
+          <ol>'''+''.join(items)+'''</ol>
+          <script type="module" src="radio-theatre-previews-v1.mjs"></script>
+          <p>Out-of-pocket production costs so far: <strong>C$44.19</strong> (C$15.68 Suno Pro and C$28.51 Lumeta Starter). Listening, downloading and sharing are free. Supporting production is entirely optional.</p>
+          </section>'''
+          p=root/'index.html'; s=p.read_text()
+          anchor='<section class="edition-thanks" id="thanks"'
+          assert s.count(anchor)==1
+          s=s.replace(anchor,section+'\n'+anchor,1)
+          assert s.count('id="chapter-map-note"')==1
+          s=s.replace('<p id="chapter-map-note"','<p><a href="#radio-theatre-previews">Play or download the seven new radio theatre previews</a></p><p id="chapter-map-note"',1)
+          assert s.count('data-rt-src=')==7
+          p.write_text(s)
+          (root/'radio-theatre-previews-v1.mjs').write_text('''const section=document.querySelector('#radio-theatre-previews');
+          const audio=section.querySelector('audio');
+          const now=section.querySelector('#rt-preview-now');
+          const tracks=[...section.querySelectorAll('button[data-rt-src]')];
+          let current=-1;
+          function play(index){
+            const track=tracks[index]; if(!track)return;
+            current=index;
+            audio.src=track.dataset.rtSrc;
+            now.textContent='Now playing: '+track.closest('li').querySelector('strong').textContent;
+            tracks.forEach((t,i)=>i===index?t.setAttribute('aria-current','true'):t.removeAttribute('aria-current'));
+            audio.play().catch(()=>{now.textContent='Ready: '+track.closest('li').querySelector('strong').textContent+' · press Play on the audio controls.';});
+          }
+          tracks.forEach((track,i)=>track.addEventListener('click',()=>play(i)));
+          section.querySelector('#rt-preview-start').addEventListener('click',()=>play(0));
+          audio.addEventListener('ended',()=>{if(current+1<tracks.length)play(current+1);else now.textContent='End of the radio theatre previews.';});
+          document.addEventListener('play',event=>{const a=event.target;if(!(a instanceof HTMLAudioElement))return;if(a!==audio){if(!audio.paused)audio.pause();return;}document.querySelectorAll('audio').forEach(other=>{if(other!==audio&&!other.paused)other.pause();});},true);
+          ''')
+          PY
+          node --check public/radio-theatre-previews-v1.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
