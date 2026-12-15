@@ -491,7 +491,7 @@ jobs:
                   assert all(not n.startswith('/') and '..' not in Path(n).parts for n in z.namelist())
                   z.extractall(p)
           import re
-          if Path('.baseline-fallback').exists() or 'edition.push(...[{' in (p/'edition-rt17-18-previews.mjs').read_text():
+          if Path('.baseline-fallback').exists() or 'edition.push(...[{' in (p/'edition-rt17-18-previews.mjs').read_text() or 'not a stored IP address' in (p/'index.html').read_text():
               ip=p/'index.html'; h=ip.read_text()
               a=h.find('<section class="edition-thanks" id="radio-theatre-previews"')
               if a>=0: h=h[:a]+h[h.find('<section class="edition-thanks" id="thanks"',a):]
@@ -499,7 +499,7 @@ jobs:
               if a>=0: h=h[:a]+h[h.find('</a></p>',a)+8:]
               h=re.sub('edition-rt17-18-previews[.]mjs[?]v=[^"]+','edition-rt17-18-previews.mjs',h)
               h=h.replace('<details id="track-review"','<p><a href="https://chanokh-pilot.gideonfunk.chatgpt.site/#track-review">Rate or review on the original listening site</a>.</p><details hidden id="track-review"')
-              h=h.replace('Your rating stays in this browser.','One vote per connection, per recording. The site saves a protected fingerprint, not a stored IP address.')
+              h=h.replace('Your rating stays in this browser.','One vote per connection, per recording. The site saves a protected fingerprint, not your IP address. Comments go only to the project owner.'); h=h.replace('One vote per connection, per recording. The site saves a protected fingerprint, not a stored IP address.','One vote per connection, per recording. The site saves a protected fingerprint, not your IP address. Comments go only to the project owner.')
               h=h.replace('class="review-send-label">Save here','class="review-send-label">Send')
               h=h.replace('<script type="module" src="track-review-local-v1.mjs"></script>','')
               a=h.find('<div class="edition-session-download">')
