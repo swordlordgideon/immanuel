@@ -645,6 +645,32 @@ jobs:
                 ih=ih.replace('https://suno.com/song/'+sid,path)
           ip.write_text(ih)
           PY
+      - name: Enable on-device mini-player ratings
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          root=Path('public')
+          index=root/'index.html'
+          html=index.read_text()
+          def once(s,a,b):
+              assert s.count(a)==1, a
+              return s.replace(a,b,1)
+          html=once(html,'<p><a href="https://chanokh-pilot.gideonfunk.chatgpt.site/#track-review">Rate or review on the original listening site</a>.</p><details hidden id="track-review"','<details id="track-review"')
+          html=once(html,'One vote per connection, per recording. The site saves a protected fingerprint, not your IP address. Comments go only to the project owner.','Ratings and comments are saved in this browser only. Nothing is sent to the project owner.')
+          html=once(html,'class="review-send-label">Send','class="review-send-label">Save here')
+          html=once(html,'?v=rt12-preview-1','?v=rt12-mini-rating-1')
+          html=once(html,'</body>','<script type="module" src="track-review-local-v1.mjs"></script></body>')
+          assert 'src="track-review.mjs' not in html
+          index.write_text(html)
+          mod=root/'edition-rt17-18-previews.mjs'
+          js=mod.read_text()
+          key="index=i;const item=edition[i];audio.dataset.reviewChapter=item.n;"
+          js=once(js,key,key+"audio.dataset.localReviewTitle=item.title;audio.dataset.localReviewKey=(privateSrc||item.n==='00'||item.n==='closing')?'':(item.original||reviewRecordings[item.n]?.id||'');")
+          mod.write_text(js)
+          (root/'track-review-local-v1.mjs').write_text("const get=id=>document.getElementById(id);\nconst audio=get('edition-audio'),form=get('track-review-form'),toolbar=get('review-toolbar'),feedback=get('track-review-feedback'),title=get('track-review-title'),note=get('review-comment-text'),fav=get('review-favorite'),marker=get('track-review-mark');\nconst reactions=[...toolbar.querySelectorAll('[data-review-reaction]')],stars=[...toolbar.querySelectorAll('.review-star')],inputs=[...toolbar.querySelectorAll('input[name=rating]')];\nconst prefix='immanuel:local-review:v1:',drafts=new Map();let key='',value=null;\nconst fresh=()=>({rating:0,reaction:null,favorite:false,comment:'',second:0});\nconst at=()=>Math.max(0,Math.floor((audio.currentTime||0)+(Number(audio.dataset.streamBase)||0)-(Number(audio.dataset.chapterStart)||0)));\nconst clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');\nfunction read(k){try{return {...fresh(),...JSON.parse(localStorage.getItem(prefix+k)||'{}')}}catch{return fresh()}}\nfunction paint(){if(!value)return;for(const e of inputs)e.checked=Number(e.value)===value.rating;for(const e of reactions)e.setAttribute('aria-pressed',String(e.dataset.reviewReaction===value.reaction));fav.setAttribute('aria-pressed',String(value.favorite));stars.forEach((e,i)=>e.dataset.fill=value.rating>=2*i+2?'full':value.rating===2*i+1?'half':'empty');get('review-star-value').textContent=value.rating?value.rating/2+' / 5':'Not rated';get('track-review-time').textContent=clock(value.second);if(note.value!==value.comment)note.value=value.comment;}\nfunction sync(){const next=audio.dataset.localReviewKey||'';if(key===next&&value)return;key=next;form.hidden=!key;get('track-review-empty').hidden=!!key;feedback.textContent='';if(!key){value=null;return;}value=drafts.get(key)||read(key);title.textContent='Chapter '+audio.dataset.reviewChapter+' · '+audio.dataset.localReviewTitle;paint();}\nfunction edit(change){if(!value)return;Object.assign(value,change,{second:at()});drafts.set(key,value);feedback.textContent='';paint();}\ntoolbar.addEventListener('input',e=>{if(inputs.includes(e.target))edit({rating:Number(e.target.value)});});\nfor(const e of reactions)e.addEventListener('click',()=>{if(value)edit({reaction:value.reaction===e.dataset.reviewReaction?null:e.dataset.reviewReaction});});\nfav.addEventListener('click',()=>{if(value)edit({favorite:!value.favorite});});note.addEventListener('input',()=>edit({comment:note.value}));marker.addEventListener('click',()=>edit({}));\nform.addEventListener('submit',e=>{e.preventDefault();if(!key||!value)return;try{localStorage.setItem(prefix+key,JSON.stringify(value));drafts.delete(key);feedback.textContent='Saved in this browser.';}catch{feedback.textContent='Storage unavailable. Your draft is still open.';}});\nnew MutationObserver(sync).observe(audio,{attributes:true,attributeFilter:['data-local-review-key']});sync();\n")
+          PY
+          node --check public/track-review-local-v1.mjs
+          node --check public/edition-rt17-18-previews.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
             path: public
