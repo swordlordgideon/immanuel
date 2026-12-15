@@ -1,8 +1,14 @@
 name: Publish IMMANUEL listening room
 on:
   workflow_dispatch:
+    inputs:
+      use_verified_baseline:
+        description: Use the most recent verified public build without contacting the private pilot
+        type: boolean
+        default: true
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -16,6 +22,7 @@ jobs:
     steps:
       - uses: actions/configure-pages@v5
       - name: Build the public listening room
+        if: ${{ !inputs.use_verified_baseline }}
         run: |
           python - <<'PY'
           import concurrent.futures as cf, pathlib, re, urllib.parse as u, urllib.request as r, json
@@ -355,6 +362,7 @@ jobs:
           PY
           find public -name '*.mjs' -print0 | xargs -0 -n1 node --check
       - name: Apply and test approved December chapter refresh
+        if: ${{ !inputs.use_verified_baseline }}
         run: |
           python - <<'PY'
           import hashlib, io, os, pathlib, urllib.request, zipfile
@@ -379,6 +387,7 @@ jobs:
           python -m playwright install --with-deps chromium --only-shell
           IMMANUEL_TEST_ROOT=public python smoke.py
       - name: Update both edition lineups and enable historical cues
+        if: ${{ !inputs.use_verified_baseline }}
         run: |
           python - <<'PYCODE'
           import pathlib, base64, zlib
@@ -436,6 +445,7 @@ jobs:
           python apply_editions.py public
           node --check public/edition.mjs
       - name: Verify and version the new audio player
+        if: ${{ !inputs.use_verified_baseline }}
         run: |
           python - <<'PYCODE'
           from pathlib import Path
@@ -451,6 +461,27 @@ jobs:
           (root/new).write_text(player)
           (root/'index.html').write_text(index.replace(old, f'src="{new}"'))
           PYCODE
+      - name: Restore the last verified public Pages build
+        if: ${{ inputs.use_verified_baseline }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/swordlordgideon/immanuel/actions/artifacts/16734465307/zip' -o pages-baseline.zip
+          echo 'ce9949eccf71ecc2fc62fc8ef9caee189bcf635ab167285ed5ab512722a66573  pages-baseline.zip' | sha256sum --check
+          python - <<'PY'
+          from pathlib import Path
+          import shutil, tarfile, zipfile
+          with zipfile.ZipFile('pages-baseline.zip') as z:
+              assert z.namelist()==['artifact.tar'], z.namelist()
+              with z.open('artifact.tar') as src,open('pages-baseline.tar','wb') as dst:
+                  shutil.copyfileobj(src,dst)
+          p=Path('public');p.mkdir()
+          with tarfile.open('pages-baseline.tar') as archive:
+              assert all(x.isfile() or x.isdir() for x in archive.getmembers())
+              archive.extractall(p,filter='data')
+          assert (p/'index.html').is_file() and (p/'edition-rt17-18-previews.mjs').is_file()
+          assert all((p/f'media/rt-{n}-seed-audio-beta.mp3').is_file() for n in (17,18))
+          PY
       - name: Add verified radio theatre previews
         run: |
           python - <<'PY'
