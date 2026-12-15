@@ -1,5 +1,8 @@
 name: Publish IMMANUEL listening room
 on:
+  push:
+    branches: [main]
+    paths: ['music.html','radio-theatre.html','chapters-14-25.html','.github/workflows/immanuel.yml']
   workflow_dispatch:
     inputs:
       use_verified_baseline:
@@ -540,6 +543,20 @@ jobs:
           ''')
           PY
           node --check public/radio-theatre-previews-v1.mjs
+ - name: Add hearted songs, radio theatre and chapters pages
+   run: |
+     python - <<'PY'
+     from pathlib import Path
+     from urllib.request import urlopen
+     import os
+     root=Path('public')
+     base='https://raw.githubusercontent.com/swordlordgideon/immanuel/'+os.environ['GITHUB_SHA']+'/'
+     for name in ('music.html','radio-theatre.html','chapters-14-25.html'):
+         with urlopen(base+name,timeout=45) as r:
+             b=r.read()
+              assert len(b)>1000, name
+              (root/name).write_bytes(b)
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
