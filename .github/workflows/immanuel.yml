@@ -23,6 +23,7 @@ jobs:
     environment:
       name: github-pages
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - name: Build the public listening room
         if: ${{ github.event_name == 'workflow_dispatch' && !inputs.use_verified_baseline }}
