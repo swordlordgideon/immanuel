@@ -490,7 +490,7 @@ jobs:
                   assert all(not n.startswith('/') and '..' not in Path(n).parts for n in z.namelist())
                   z.extractall(p)
           import re
-          if Path('.baseline-fallback').exists():
+          if Path('.baseline-fallback').exists() or 'edition.push(...[{' in (p/'edition-rt17-18-previews.mjs').read_text():
               ip=p/'index.html'; h=ip.read_text()
               a=h.find('<section class="edition-thanks" id="radio-theatre-previews"')
               if a>=0: h=h[:a]+h[h.find('<section class="edition-thanks" id="thanks"',a):]
@@ -510,14 +510,14 @@ jobs:
               ip.write_text(h)
               ep=p/'edition-rt17-18-previews.mjs'; j=ep.read_text()
               if j.startswith('window.__immanuelFiles='): j=j[j.find(chr(10))+1:]
-              a=j.find('edition.push([{')
+              a=j.find('edition.push(...[{')
               if a>=0:
-                  b=j.find(']);edition.sort((a,b)=>a.n.localeCompare(b.n));',a)+47
+                  b=j.find('}]);edition.sort((a,b)=>a.n.localeCompare(b.n));',a)+48
                   j=j[:a]+j[b:].lstrip(chr(10))
-              j=j.replace('cancelRestore();jump(i,0,true,true);','cancelRestore();jump(i,0,undefined,true);')
+              j=j.replace('cancelRestore();jump(i,0,true,true);','cancelRestore();jump(i,0,undefined,true);',1)
               j=j.replace("'09':['The Silence of Zechariah',297.384","'09':['The Silence of Zechariah',138.456")
               j=j.replace("original:n==='09'?'media/immanuel-rt-09-silence-of-zechariah.mp3':n==='12'?'media/immanuel-rt-12-magnificat-preview.mp3':n==='17'?","original:n==='17'?")
-              j=j.replace("takeNote:n==='09'?'New Seed Audio take · 4:57.':n==='12'?'New preview · 1:49.':n==='17'?","takeNote:n==='17'?")
+              j=j.replace("takeNote:n==='09'?'New Seed Audio take · 4:57.':n==='12'?'New preview · 1:49 · closing narration missing.':n==='17'?","takeNote:n==='17'?")
               j=j.replace("kind:'drama',status:n==='09'?'audition':'beta',freshBeta:true","kind:'drama',status:'beta',freshBeta:true")
               j=j.replace("audio.dataset.localReviewTitle=item.title;audio.dataset.localReviewKey=(privateSrc?'private':item.n)+':'+item.title;",'')
               j=j.replace("$('suno-window-link').href=(window.__immanuelFiles||{})[n]||('https://suno.com/song/'+song.id);$('suno-window-link').textContent=(window.__immanuelFiles||{})[n]?'Download MP3':'Open on Suno';","$('suno-window-link').href='https://suno.com/song/'+song.id;")
