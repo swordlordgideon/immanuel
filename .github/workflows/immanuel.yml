@@ -556,7 +556,29 @@ jobs:
                   b=r.read()
               assert len(b)>1000, name
               (root/name).write_bytes(b)
-          PY
+              media=root/'media'; media.mkdir(exist_ok=True)
+              songs={
+              'immanuel-04-root-of-jesse.mp3':'1XA531jSsUG775J5YR_YRlkSRNQGx_ti5',
+              'immanuel-08-shadow-of-rome.mp3':'1ZRYGQJInvmplGTwYtRBtHzXEdF6DjEor',
+              'immanuel-11-gabriels-announcement.mp3':'1BVsUMJHzA8ufhhLzhtDZ86fZS_7w1nQk',
+              'immanuel-19-shepherds-beneath-the-stars.mp3':'1pU-7HGhrko528NJ0GVCKtx7LrZVaPvGN',
+              'immanuel-22-star-of-the-east.mp3':'1Q5DuEp-NncYBdwBukxnDattzIuro9Wz3',
+              'immanuel-25-flight-into-egypt.mp3':'1ApSMm7dogyS7y_1uONUsVIDU73YuufoQ',
+              'immanuel-27-out-of-egypt.mp3':'1UtLECMuiF0fb1NkEKmfy5Kk9Q25zQl3O',
+              'immanuel-28-nazareth.mp3':'1qrbdNRjlUWEap3Km5uqYdLmXnJwXXtMb',
+              'immanuel-rt-09-silence-of-zechariah-beta.mp3':'1A2CWH3eMpU78ml5HN8Cul4xKGJuJ79Uo',
+              'immanuel-rt-12-magnificat-beta.mp3':'1FlllJM_gYh1MYuiqM2OpQEt89APoVym_',
+              'immanuel-rt-14-yosefs-dream-beta.mp3':'1cN4-IsJl9mGo3BYNi4U-pNi0UnyODOWr',
+              'immanuel-rt-17-immanuel-beta.mp3':'1fX18q6ePvkYh46kcyHUjNnjio0sqCC1y',
+              'immanuel-rt-18-glory-in-the-highest-beta.mp3':'1Bw31dhf9kzD5tnRquR2X-xYsJaUUeVlb',
+              'immanuel-rt-20-name-of-yeshua-beta.mp3':'12tkIGRX5VzX5vU2dZUQ42f5kv0O-wgP-',
+              }
+              for name,fid in songs.items():
+                  with urlopen('https://drive.google.com/uc?export=download&id='+fid,timeout=90) as r:
+                      b=r.read()
+                  assert len(b)>100000 and (b[:3]==b'ID3' or (b[0]==255 and (b[1]&224)==224)), name
+                  (media/name).write_bytes(b)
+              PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
