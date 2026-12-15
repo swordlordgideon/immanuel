@@ -35,10 +35,10 @@ jobs:
           rx=re.compile(r"""(?i)(?:['"]|url\()((?:\./|/)?[a-z0-9_./-]+\.(?:mjs|js|css|png|jpe?g|webp|svg|mp3|woff2?|ics|txt|md|html|json))(?=[?'")\s#])""")
           def load(p):
               url=u.urljoin(dest if p.endswith('.mp3') else base,p if p!='index.html' else '')
-                  try:
+              try:
                   with r.urlopen(url,timeout=30) as f:
                       ct=f.headers.get('Content-Type',''); b=f.read()
-                  if not p.endswith('.html') and 'text/html' in ct: raise ValueError(ct)
+                      if not p.endswith('.html') and 'text/html' in ct: raise ValueError(ct)
               except Exception as e:
                   print('Optional or missing:',p,str(e)); return set()
               path=root/p; path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b)
