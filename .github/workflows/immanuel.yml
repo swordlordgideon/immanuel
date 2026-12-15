@@ -582,7 +582,8 @@ jobs:
           node --check public/radio-theatre-previews-v1.mjs
           node --check public/edition-rt17-18-previews.mjs
       - name: Add hearted songs, radio theatre and chapters pages
-        # Enabled per Sword's direction 2026-12-14: hearted songs play from site media files in the timeline.
+        # Keep the draft Drive import out of the public build until its downloads and release rights are verified.
+        if: ${{ false }}
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -670,6 +671,12 @@ jobs:
           PY
           node --check public/track-review-local-v1.mjs
           node --check public/edition-rt17-18-previews.mjs
+      - name: Build downloadable listening session and chapter bundles
+        run: |
+          command -v ffmpeg && command -v ffprobe && command -v zip && command -v unzip
+          curl --fail --silent --show-error --location --retry 2 "https://raw.githubusercontent.com/swordlordgideon/immanuel/$GITHUB_SHA/immanuel-session-download.mjs" -o /tmp/immanuel-session-download.mjs
+          node --check /tmp/immanuel-session-download.mjs
+          node /tmp/immanuel-session-download.mjs public
       - uses: actions/upload-pages-artifact@v3
         with:
             path: public
