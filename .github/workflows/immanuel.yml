@@ -602,7 +602,7 @@ jobs:
           'immanuel-rt-12-magnificat-beta.mp3':'1FlllJM_gYh1MYuiqM2OpQEt89APoVym_',
           'immanuel-rt-14-yosefs-dream-beta.mp3':'1cN4-IsJl9mGo3BYNi4U-pNi0UnyODOWr',
           'immanuel-rt-17-immanuel-beta.mp3':'1fX18q6ePvkYH46kcyHUjNnjio0sqCC1y',
-          'immanuel-rt-18-glory-in-the-highest-beta.mp3':'1Bw31dhf9kzD5tnR2X-xYsJaUUeVlb',
+          'immanuel-rt-18-glory-in-the-highest-beta.mp3':'1Bw31dhf9kzD5tnRquR2X-xYsJaUUeVlb',
           'immanuel-rt-20-name-of-yeshua-beta.mp3':'12tkIGRX5VzX5vU2dZUQ42f5kv0O-wgP-',
           }
           for name,fid in songs.items():
