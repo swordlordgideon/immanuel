@@ -68,7 +68,7 @@ for(const [i,item] of edition.entries()){
   const anchor='<div class="player" id="main-player">';
   if(!h.includes(anchor))throw Error('Opening control anchor not found');
   const topDownloads=/<a href="#download-menu" data-download-trigger aria-label="Download"[^>]*>[\s\S]*?<\/a>/g;
-  if([...h.matchAll(topDownloads)].length>2)throw Error('Too many stale top download icons');
+  h=h.replace(/<div class="edition-session-download">[\s\S]*?<\/div>/g,'').replace(/<style>\.edition-session-download\{[\s\S]*?<\/style>/g,'');
   h=h.replace(topDownloads,'').replace(anchor,heading+anchor);
   const start=h.indexOf('<div class="listening-dialog-scroll download-menu">'),end=h.indexOf('</dialog>',start);
   if(start<0||end<0)throw Error('Download dialog anchor not found');
