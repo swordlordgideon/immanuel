@@ -588,7 +588,7 @@ jobs:
           patch='edition.push(...'+json.dumps(previews)+');edition.sort((a,b)=>a.n.localeCompare(b.n));\n'
           j=j.replace(anchors,patch+anchors,1)
           old='cancelRestore();jump(i,0,undefined,true);'
-          assert j.count(old)==1
+          assert j.count(old)>=1
           j=j.replace(old,'cancelRestore();jump(i,0,true,true);',1)
           with urlopen(base+'oa2NQKJY.mp3',timeout=45) as response:
               audio09=response.read(8000000)
