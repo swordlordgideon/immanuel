@@ -550,7 +550,7 @@ jobs:
      from urllib.request import urlopen
      import os
      root=Path('public')
-     base='https://raw.githubusercontent.com/swordlordgideon/immanuel/'+os.environ['GITHUB_SHA']+'/'
+           base='https://raw.githubusercontent.com/swordlordgideon/immanuel/'+os.environ['GITHUB_SHA']+'/'
      for name in ('music.html','radio-theatre.html','chapters-14-25.html'):
          with urlopen(base+name,timeout=45) as r:
              b=r.read()
