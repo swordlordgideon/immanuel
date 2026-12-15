@@ -576,58 +576,58 @@ jobs:
           node --check public/radio-theatre-previews-v1.mjs
           node --check public/edition-rt17-18-previews.mjs
       - name: Add hearted songs, radio theatre and chapters pages
-            run: |
-              python - <<'PY'
-              from pathlib import Path
-              from urllib.request import urlopen
-              import os, json as _json
-              root=Path('public')
-              base='https://raw.githubusercontent.com/swordlordgideon/immanuel/'+os.environ['GITHUB_SHA']+'/'
-              for name in ('music.html','radio-theatre.html','chapters-14-25.html'):
-                with urlopen(base+name,timeout=45) as r:
-                  b=r.read()
-                assert len(b)>1000, name
-                (root/name).write_bytes(b)
-              media=root/'media'; media.mkdir(exist_ok=True)
-              songs={
-              'immanuel-04-root-of-jesse.mp3':'1XA531jSsUG775J5YR_YRlkSRNQGx_ti5',
-              'immanuel-08-shadow-of-rome.mp3':'1ZRYGQJInvmplGTwYtRBtHzXEdF6DjEor',
-              'immanuel-11-gabriels-announcement.mp3':'1BVsUMJHzA8ufhhLzhtDZ86fZS_7w1nQk',
-              'immanuel-19-shepherds-beneath-the-stars.mp3':'1pU-7HGhrko528NJ0GVCKtx7LrZVaPvGN',
-              'immanuel-22-star-of-the-east.mp3':'1Q5DuEp-NncYBdwBukxnDattzIuro9Wz3',
-              'immanuel-25-flight-into-egypt.mp3':'1ApSMm7dogyS7y_1uONUsVIDU73YuufoQ',
-              'immanuel-27-out-of-egypt.mp3':'1UtLECMuiF0fb1NkEKmfy5Kk9Q25zQl3O',
-              'immanuel-28-nazareth.mp3':'1qrbdNRjlUWEap3Km5uqYdLmXnJwXXtMb',
-              'immanuel-rt-09-silence-of-zechariah-beta.mp3':'1A2CWH3eMpU78ml5HN8Cul4xKGJuJ79Uo',
-              'immanuel-rt-12-magnificat-beta.mp3':'1FlllJM_gYh1MYuiqM2OpQEt89APoVym_',
-              'immanuel-rt-14-yosefs-dream-beta.mp3':'1cN4-IsJl9mGo3BYNi4U-pNi0UnyODOWr',
-              'immanuel-rt-17-immanuel-beta.mp3':'1fX18q6ePvkYH46kcyHUjNnjio0sqCC1y',
-              'immanuel-rt-18-glory-in-the-highest-beta.mp3':'1Bw31dhf9kzD5tnR2X-xYsJaUUeVlb',
-              'immanuel-rt-20-name-of-yeshua-beta.mp3':'12tkIGR5VzX5vU2dZUQ42f5kv0O-wgP-',
-              }
-              for name,fid in songs.items():
-                with urlopen('https://drive.google.com/uc?export=download&id='+fid,timeout=90) as r:
-                  b=r.read()
-                assert len(b)>100000 and (b[:3]==b'ID3' or (b[0]==255 and (b[1]&224)==224)), name
-                (media/name).write_bytes(b)
-              files={'19':'media/immanuel-19-shepherds-beneath-the-stars.mp3','22':'media/immanuel-22-star-of-the-east.mp3','25':'media/immanuel-25-flight-into-egypt.mp3','27':'media/immanuel-27-out-of-egypt.mp3','28':'media/immanuel-28-nazareth.mp3'}
-              ip=root/'index.html'; ih=ip.read_text()
-              mod='edition-rt17-18-previews.mjs' if 'edition-rt17-18-previews.mjs' in ih else 'edition.mjs'
-              ep=root/mod; es=ep.read_text()
-              es='window.__immanuelFiles='+_json.dumps(files)+';\n'+es
-              old_link="$('suno-window-link').href='https://suno.com/song/'+song.id;"
-              new_link="$('suno-window-link').href=(window.__immanuelFiles||{})[n]||('https://suno.com/song/'+song.id);$('suno-window-link').textContent=(window.__immanuelFiles||{})[n]?'Download MP3':'Open on Suno';"
-              assert old_link in es; es=es.replace(old_link,new_link)
-              old_frame="const frame=document.createElement('iframe');frame.title=song.title+' · Suno player';frame.src='https://suno.com/embed/'+song.id;frame.allow='autoplay';sunoBox.replaceChildren(frame);"
-              new_frame="const _f=(window.__immanuelFiles||{})[n];if(_f){const a=document.createElement('audio');a.controls=true;a.preload='metadata';a.src=_f;a.style.width='100%';sunoBox.replaceChildren(a);a.play().catch(()=>{});}else{const frame=document.createElement('iframe');frame.title=song.title+' · Suno player';frame.src='https://suno.com/embed/'+song.id;frame.allow='autoplay';sunoBox.replaceChildren(frame);}"
-              assert old_frame in es; es=es.replace(old_frame,new_frame)
-              es=es.replace("'Selected song · opens on Suno'","'Selected song · plays from file'")
-              ep.write_text(es)
-              links={'919fca77-0c39-4e0b-8d1d-18928a26bc24':'media/immanuel-04-root-of-jesse.mp3','84012992-850a-44e4-bf58-a0e2742c1454':'media/immanuel-08-shadow-of-rome.mp3','e0a68201-d1f3-4aaf-a2f8-421db2d33069':'media/immanuel-11-gabriels-announcement.mp3','295215a1-2604-4daa-a47d-9f8b9ca6ef26':'media/immanuel-19-shepherds-beneath-the-stars.mp3','0b1c83ab-0f2a-4f37-8da3-13450eb9b682':'media/immanuel-22-star-of-the-east.mp3','65c0a796-5cdd-4bf4-b70c-6d986849b83b':'media/immanuel-25-flight-into-egypt.mp3','3adcb890-a636-46f1-8af3-6c7b38df6b03':'media/immanuel-27-out-of-egypt.mp3','12a8a4e4-b278-4c71-bf40-92f77ca87269':'media/immanuel-28-nazareth.mp3'}
-              for sid,path in links.items():
-              ih=ih.replace('https://suno.com/song/'+sid,path)
-          ip.write_text(ih)
-          PY
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from urllib.request import urlopen
+          import os, json as _json
+          root=Path('public')
+          base='https://raw.githubusercontent.com/swordlordgideon/immanuel/'+os.environ['GITHUB_SHA']+'/'
+          for name in ('music.html','radio-theatre.html','chapters-14-25.html'):
+            with urlopen(base+name,timeout=45) as r:
+              b=r.read()
+            assert len(b)>1000, name
+            (root/name).write_bytes(b)
+          media=root/'media'; media.mkdir(exist_ok=True)
+          songs={
+          'immanuel-04-root-of-jesse.mp3':'1XA531jSsUG775J5YR_YRlkSRNQGx_ti5',
+          'immanuel-08-shadow-of-rome.mp3':'1ZRYGQJInvmplGTwYtRBtHzXEdF6DjEor',
+          'immanuel-11-gabriels-announcement.mp3':'1BVsUMJHzA8ufhhLzhtDZ86fZS_7w1nQk',
+          'immanuel-19-shepherds-beneath-the-stars.mp3':'1pU-7HGhrko528NJ0GVCKtx7LrZVaPvGN',
+          'immanuel-22-star-of-the-east.mp3':'1Q5DuEp-NncYBdwBukxnDattzIuro9Wz3',
+          'immanuel-25-flight-into-egypt.mp3':'1ApSMm7dogyS7y_1uONUsVIDU73YuufoQ',
+          'immanuel-27-out-of-egypt.mp3':'1UtLECMuiF0fb1NkEKmfy5Kk9Q25zQl3O',
+          'immanuel-28-nazareth.mp3':'1qrbdNRjlUWEap3Km5uqYdLmXnJwXXtMb',
+          'immanuel-rt-09-silence-of-zechariah-beta.mp3':'1A2CWH3eMpU78ml5HN8Cul4xKGJuJ79Uo',
+          'immanuel-rt-12-magnificat-beta.mp3':'1FlllJM_gYh1MYuiqM2OpQEt89APoVym_',
+          'immanuel-rt-14-yosefs-dream-beta.mp3':'1cN4-IsJl9mGo3BYNi4U-pNi0UnyODOWr',
+          'immanuel-rt-17-immanuel-beta.mp3':'1fX18q6ePvkYH46kcyHUjNnjio0sqCC1y',
+          'immanuel-rt-18-glory-in-the-highest-beta.mp3':'1Bw31dhf9kzD5tnR2X-xYsJaUUeVlb',
+          'immanuel-rt-20-name-of-yeshua-beta.mp3':'12tkIGR5VzX5vU2dZUQ42f5kv0O-wgP-',
+          }
+          for name,fid in songs.items():
+            with urlopen('https://drive.google.com/uc?export=download&id='+fid,timeout=90) as r:
+              b=r.read()
+            assert len(b)>100000 and (b[:3]==b'ID3' or (b[0]==255 and (b[1]&224)==224)), name
+            (media/name).write_bytes(b)
+          files={'19':'media/immanuel-19-shepherds-beneath-the-stars.mp3','22':'media/immanuel-22-star-of-the-east.mp3','25':'media/immanuel-25-flight-into-egypt.mp3','27':'media/immanuel-27-out-of-egypt.mp3','28':'media/immanuel-28-nazareth.mp3'}
+          ip=root/'index.html'; ih=ip.read_text()
+          mod='edition-rt17-18-previews.mjs' if 'edition-rt17-18-previews.mjs' in ih else 'edition.mjs'
+          ep=root/mod; es=ep.read_text()
+          es='window.__immanuelFiles='+_json.dumps(files)+';\n'+es
+          old_link="$('suno-window-link').href='https://suno.com/song/'+song.id;"
+          new_link="$('suno-window-link').href=(window.__immanuelFiles||{})[n]||('https://suno.com/song/'+song.id);$('suno-window-link').textContent=(window.__immanuelFiles||{})[n]?'Download MP3':'Open on Suno';"
+          assert old_link in es; es=es.replace(old_link,new_link)
+          old_frame="const frame=document.createElement('iframe');frame.title=song.title+' · Suno player';frame.src='https://suno.com/embed/'+song.id;frame.allow='autoplay';sunoBox.replaceChildren(frame);"
+          new_frame="const _f=(window.__immanuelFiles||{})[n];if(_f){const a=document.createElement('audio');a.controls=true;a.preload='metadata';a.src=_f;a.style.width='100%';sunoBox.replaceChildren(a);a.play().catch(()=>{});}else{const frame=document.createElement('iframe');frame.title=song.title+' · Suno player';frame.src='https://suno.com/embed/'+song.id;frame.allow='autoplay';sunoBox.replaceChildren(frame);}"
+          assert old_frame in es; es=es.replace(old_frame,new_frame)
+          es=es.replace("'Selected song · opens on Suno'","'Selected song · plays from file'")
+          ep.write_text(es)
+          links={'919fca77-0c39-4e0b-8d1d-18928a26bc24':'media/immanuel-04-root-of-jesse.mp3','84012992-850a-44e4-bf58-a0e2742c1454':'media/immanuel-08-shadow-of-rome.mp3','e0a68201-d1f3-4aaf-a2f8-421db2d33069':'media/immanuel-11-gabriels-announcement.mp3','295215a1-2604-4daa-a47d-9f8b9ca6ef26':'media/immanuel-19-shepherds-beneath-the-stars.mp3','0b1c83ab-0f2a-4f37-8da3-13450eb9b682':'media/immanuel-22-star-of-the-east.mp3','65c0a796-5cdd-4bf4-b70c-6d986849b83b':'media/immanuel-25-flight-into-egypt.mp3','3adcb890-a636-46f1-8af3-6c7b38df6b03':'media/immanuel-27-out-of-egypt.mp3','12a8a4e4-b278-4c71-bf40-92f77ca87269':'media/immanuel-28-nazareth.mp3'}
+          for sid,path in links.items():
+          ih=ih.replace('https://suno.com/song/'+sid,path)
+      ip.write_text(ih)
+      PY
               
             
           
