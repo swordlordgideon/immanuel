@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/configure-pages@v5
       - name: Build the public listening room
-        if: ${{ !inputs.use_verified_baseline }}
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.use_verified_baseline }}
         run: |
           python - <<'PY'
           import concurrent.futures as cf, pathlib, re, urllib.parse as u, urllib.request as r, json
@@ -365,7 +365,7 @@ jobs:
           PY
           find public -name '*.mjs' -print0 | xargs -0 -n1 node --check
       - name: Apply and test approved December chapter refresh
-        if: ${{ !inputs.use_verified_baseline }}
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.use_verified_baseline }}
         run: |
           python - <<'PY'
           import hashlib, io, os, pathlib, urllib.request, zipfile
@@ -390,7 +390,7 @@ jobs:
           python -m playwright install --with-deps chromium --only-shell
           IMMANUEL_TEST_ROOT=public python smoke.py
       - name: Update both edition lineups and enable historical cues
-        if: ${{ !inputs.use_verified_baseline }}
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.use_verified_baseline }}
         run: |
           python - <<'PYCODE'
           import pathlib, base64, zlib
@@ -448,7 +448,7 @@ jobs:
           python apply_editions.py public
           node --check public/edition.mjs
       - name: Verify and version the new audio player
-        if: ${{ !inputs.use_verified_baseline }}
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.use_verified_baseline }}
         run: |
           python - <<'PYCODE'
           from pathlib import Path
@@ -465,7 +465,7 @@ jobs:
           (root/'index.html').write_text(index.replace(old, f'src="{new}"'))
           PYCODE
       - name: Restore the last verified public Pages build
-        if: ${{ inputs.use_verified_baseline }}
+        if: ${{ github.event_name == 'push' || inputs.use_verified_baseline }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -522,6 +522,25 @@ jobs:
           assert s.count('id="chapter-map-note"')==1
           s=s.replace('<p id="chapter-map-note"','<p><a href="#radio-theatre-previews">Play or download the seven new radio theatre previews</a></p><p id="chapter-map-note"',1)
           assert s.count('data-rt-src=')==7
+          import json
+          player=root/'edition-rt17-18-previews.mjs'
+          j=player.read_text()
+          anchors='const betaTimeline=[];'
+          assert j.count(anchors)==1
+          times=[84.040417,208.352688,107.715292,217.894146,87.346583,157.283271,284.928979]
+          assert len(rows)==len(times)
+          previews=[dict(n=n,title=title,duration=seconds,kind='drama',status='beta',freshBeta=True,artist='Sword Lord Gideon Ministries',takeNote='Working preview, not final.',original=f'media/immanuel-rt-{n}-{slug}-preview.mp3',cues=[]) for (n,title,slug,_,_),seconds in zip(rows,times)]
+          assert all((root/x['original']).is_file() for x in previews)
+          assert all((root/f'media/rt-{n}-dec11-beta.mp3').is_file() for n in ('09','12','14','20'))
+          patch='edition.push(...'+json.dumps(previews)+');edition.sort((a,b)=>a.n.localeCompare(b.n));\n'
+          j=j.replace(anchors,patch+anchors,1)
+          old='cancelRestore();jump(i,0,undefined,true);'
+          assert j.count(old)==1
+          j=j.replace(old,'cancelRestore();jump(i,0,true,true);',1)
+          player.write_text(j)
+          module='edition-rt17-18-previews.mjs'
+          assert s.count(module)==1
+          s=s.replace(module,module+'?v=main-rt-previews-1',1)
           p.write_text(s)
           (root/'radio-theatre-previews-v1.mjs').write_text('''const section=document.querySelector('#radio-theatre-previews');
           const audio=section.querySelector('audio');
@@ -543,42 +562,7 @@ jobs:
           ''')
           PY
           node --check public/radio-theatre-previews-v1.mjs
-      - name: Add hearted songs, radio theatre and chapters pages
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          from urllib.request import urlopen
-          import os
-          root=Path('public')
-          base='https://raw.githubusercontent.com/swordlordgideon/immanuel/'+os.environ['GITHUB_SHA']+'/'
-          for name in ('music.html','radio-theatre.html','chapters-14-25.html'):
-              with urlopen(base+name,timeout=45) as r:
-                  b=r.read()
-              assert len(b)>1000, name
-              (root/name).write_bytes(b)
-          media=root/'media'; media.mkdir(exist_ok=True)
-          songs={
-          'immanuel-04-root-of-jesse.mp3':'1XA531jSsUG775J5YR_YRlkSRNQGx_ti5',
-          'immanuel-08-shadow-of-rome.mp3':'1ZRYGQJInvmplGTwYtRBtHzXEdF6DjEor',
-          'immanuel-11-gabriels-announcement.mp3':'1BVsUMJHzA8ufhhLzhtDZ86fZS_7w1nQk',
-          'immanuel-19-shepherds-beneath-the-stars.mp3':'1pU-7HGhrko528NJ0GVCKtx7LrZVaPvGN',
-          'immanuel-22-star-of-the-east.mp3':'1Q5DuEp-NncYBdwBukxnDattzIuro9Wz3',
-          'immanuel-25-flight-into-egypt.mp3':'1ApSMm7dogyS7y_1uONUsVIDU73YuufoQ',
-          'immanuel-27-out-of-egypt.mp3':'1UtLECMuiF0fb1NkEKmfy5Kk9Q25zQl3O',
-          'immanuel-28-nazareth.mp3':'1qrbdNRjlUWEap3Km5uqYdLmXnJwXXtMb',
-          'immanuel-rt-09-silence-of-zechariah-beta.mp3':'1A2CWH3eMpU78ml5HN8Cul4xKGJuJ79Uo',
-          'immanuel-rt-12-magnificat-beta.mp3':'1FlllJM_gYh1MYuiqM2OpQEt89APoVym_',
-          'immanuel-rt-14-yosefs-dream-beta.mp3':'1cN4-IsJl9mGo3BYNi4U-pNi0UnyODOWr',
-          'immanuel-rt-17-immanuel-beta.mp3':'1fX18q6ePvkYh46kcyHUjNnjio0sqCC1y',
-          'immanuel-rt-18-glory-in-the-highest-beta.mp3':'1Bw31dhf9kzD5tnRquR2X-xYsJaUUeVlb',
-          'immanuel-rt-20-name-of-yeshua-beta.mp3':'12tkIGRX5VzX5vU2dZUQ42f5kv0O-wgP-',
-          }
-          for name,fid in songs.items():
-              with urlopen('https://drive.google.com/uc?export=download&id='+fid,timeout=90) as r:
-                      b=r.read()
-              assert len(b)>100000 and (b[:3]==b'ID3' or (b[0]==255 and (b[1]&224)==224)), name
-              (media/name).write_bytes(b)
-          PY
+          node --check public/edition-rt17-18-previews.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
