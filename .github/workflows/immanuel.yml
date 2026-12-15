@@ -673,7 +673,11 @@ jobs:
           node --check public/edition-rt17-18-previews.mjs
       - name: Build downloadable listening session and chapter bundles
         run: |
-          command -v ffmpeg && command -v ffprobe && command -v zip && command -v unzip
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null || ! command -v zip >/dev/null || ! command -v unzip >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends ffmpeg zip unzip
+          fi
+          command -v ffmpeg; command -v ffprobe; command -v zip; command -v unzip
           curl --fail --silent --show-error --location --retry 2 "https://raw.githubusercontent.com/swordlordgideon/immanuel/$GITHUB_SHA/immanuel-session-download.mjs" -o /tmp/immanuel-session-download.mjs
           node --check /tmp/immanuel-session-download.mjs
           node /tmp/immanuel-session-download.mjs public
