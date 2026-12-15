@@ -541,10 +541,16 @@ jobs:
               audio09=response.read(8000000)
           assert len(audio09)==4779742 and audio09[:3]==b'ID3', 'RT-09 audio integrity check'
           (root/'media/immanuel-rt-09-silence-of-zechariah.mp3').write_bytes(audio09)
+          with urlopen(base+'o4tDtOD3.mp3',timeout=45) as response:
+              audio12=response.read(3000000)
+          assert len(audio12)==1759198 and hashlib.sha256(audio12).hexdigest()=='9a280b9b3ba892bb89c967665f1841a94642b0dbb59f5660145f16da89bafbf3', 'RT-12 audio integrity check'
+          (root/'media/immanuel-rt-12-magnificat-preview.mp3').write_bytes(audio12)
+          j, matches = re.subn(r"('12'\s*:\s*\['Magnificat'\s*,\s*)[0-9.]+", lambda m: m[1]+'108.562771', j)
+          assert matches==1, 'RT-12 single timeline duration anchor'
           for before,after in [
               ("'09':['The Silence of Zechariah',138.456", "'09':['The Silence of Zechariah',297.384"),
-              ("original:n==='17'?", "original:n==='09'?'media/immanuel-rt-09-silence-of-zechariah.mp3':n==='17'?"),
-              ("takeNote:n==='17'?", "takeNote:n==='09'?'New Seed Audio take · 4:57.':n==='17'?"),
+              ("original:n==='17'?", "original:n==='09'?'media/immanuel-rt-09-silence-of-zechariah.mp3':n==='12'?'media/immanuel-rt-12-magnificat-preview.mp3':n==='17'?"),
+              ("takeNote:n==='17'?", "takeNote:n==='09'?'New Seed Audio take · 4:57.':n==='12'?'New preview · 1:49 · closing narration missing.':n==='17'?"),
               ("kind:'drama',status:'beta',freshBeta:true", "kind:'drama',status:n==='09'?'audition':'beta',freshBeta:true"),
           ]:
               assert j.count(before)==1, before
@@ -552,7 +558,7 @@ jobs:
           player.write_text(j)
           module='edition-rt17-18-previews.mjs'
           assert s.count(module)==1
-          s=s.replace(module,module+'?v=rt09-seed-take-1',1)
+          s=s.replace(module,module+'?v=rt12-preview-1',1)
           p.write_text(s)
           (root/'radio-theatre-previews-v1.mjs').write_text('''const section=document.querySelector('#radio-theatre-previews');
           const audio=section.querySelector('audio');
@@ -576,6 +582,8 @@ jobs:
           node --check public/radio-theatre-previews-v1.mjs
           node --check public/edition-rt17-18-previews.mjs
       - name: Add hearted songs, radio theatre and chapters pages
+        # Keep this draft import disabled: Drive downloads failed, and release rights are not verified.
+        if: ${{ false }}
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -614,9 +622,9 @@ jobs:
                           with urlopen(req,timeout=90) as r:
                               b=r.read()
                           break
-                  except Exception:
-                      if attempt==2: raise
-                      time.sleep(5)
+                      except Exception:
+                          if attempt==2: raise
+                          time.sleep(5)
             assert len(b)>100000 and (b[:3]==b'ID3' or (b[0]==255 and (b[1]&224)==224)), name
             (media/name).write_bytes(b)
           files={'19':'media/immanuel-19-shepherds-beneath-the-stars.mp3','22':'media/immanuel-22-star-of-the-east.mp3','25':'media/immanuel-25-flight-into-egypt.mp3','27':'media/immanuel-27-out-of-egypt.mp3','28':'media/immanuel-28-nazareth.mp3'}
