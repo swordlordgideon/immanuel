@@ -537,10 +537,22 @@ jobs:
           old='cancelRestore();jump(i,0,undefined,true);'
           assert j.count(old)==1
           j=j.replace(old,'cancelRestore();jump(i,0,true,true);',1)
+          with urlopen(base+'oa2NQKJY.mp3',timeout=45) as response:
+              audio09=response.read(8000000)
+          assert len(audio09)==4779742 and audio09[:3]==b'ID3', 'RT-09 audio integrity check'
+          (root/'media/immanuel-rt-09-silence-of-zechariah.mp3').write_bytes(audio09)
+          for before,after in [
+              ("'09':['The Silence of Zechariah',138.456", "'09':['The Silence of Zechariah',297.384"),
+              ("original:n==='17'?", "original:n==='09'?'media/immanuel-rt-09-silence-of-zechariah.mp3':n==='17'?"),
+              ("takeNote:n==='17'?", "takeNote:n==='09'?'New Seed Audio take · 4:57.':n==='17'?"),
+              ("kind:'drama',status:'beta',freshBeta:true", "kind:'drama',status:n==='09'?'audition':'beta',freshBeta:true"),
+          ]:
+              assert j.count(before)==1, before
+              j=j.replace(before,after,1)
           player.write_text(j)
           module='edition-rt17-18-previews.mjs'
           assert s.count(module)==1
-          s=s.replace(module,module+'?v=main-rt-previews-1',1)
+          s=s.replace(module,module+'?v=rt09-seed-take-1',1)
           p.write_text(s)
           (root/'radio-theatre-previews-v1.mjs').write_text('''const section=document.querySelector('#radio-theatre-previews');
           const audio=section.querySelector('audio');
