@@ -603,7 +603,7 @@ jobs:
           'immanuel-rt-14-yosefs-dream-beta.mp3':'1cN4-IsJl9mGo3BYNi4U-pNi0UnyODOWr',
           'immanuel-rt-17-immanuel-beta.mp3':'1fX18q6ePvkYH46kcyHUjNnjio0sqCC1y',
           'immanuel-rt-18-glory-in-the-highest-beta.mp3':'1Bw31dhf9kzD5tnR2X-xYsJaUUeVlb',
-          'immanuel-rt-20-name-of-yeshua-beta.mp3':'12tkIGR5VzX5vU2dZUQ42f5kv0O-wgP-',
+          'immanuel-rt-20-name-of-yeshua-beta.mp3':'12tkIGRX5VzX5vU2dZUQ42f5kv0O-wgP-',
           }
           for name,fid in songs.items():
             with urlopen('https://drive.google.com/uc?export=download&id='+fid,timeout=90) as r:
@@ -625,15 +625,12 @@ jobs:
           ep.write_text(es)
           links={'919fca77-0c39-4e0b-8d1d-18928a26bc24':'media/immanuel-04-root-of-jesse.mp3','84012992-850a-44e4-bf58-a0e2742c1454':'media/immanuel-08-shadow-of-rome.mp3','e0a68201-d1f3-4aaf-a2f8-421db2d33069':'media/immanuel-11-gabriels-announcement.mp3','295215a1-2604-4daa-a47d-9f8b9ca6ef26':'media/immanuel-19-shepherds-beneath-the-stars.mp3','0b1c83ab-0f2a-4f37-8da3-13450eb9b682':'media/immanuel-22-star-of-the-east.mp3','65c0a796-5cdd-4bf4-b70c-6d986849b83b':'media/immanuel-25-flight-into-egypt.mp3','3adcb890-a636-46f1-8af3-6c7b38df6b03':'media/immanuel-27-out-of-egypt.mp3','12a8a4e4-b278-4c71-bf40-92f77ca87269':'media/immanuel-28-nazareth.mp3'}
           for sid,path in links.items():
-          ih=ih.replace('https://suno.com/song/'+sid,path)
-      ip.write_text(ih)
-      PY
-              
-            
-          
-            - uses: actions/upload-pages-artifact@v3
+                ih=ih.replace('https://suno.com/song/'+sid,path)
+          ip.write_text(ih)
+          PY
+      - uses: actions/upload-pages-artifact@v3
         with:
-          path: public
+        path: public
       - name: Publish verified build
-        id: release
-        uses: actions/deploy-pages@v4
+      id: release
+      uses: actions/deploy-pages@v4
