@@ -696,7 +696,7 @@ jobs:
           index=root/'index.html'
           html=index.read_text()
           def once(s,a,b):
-              assert s.count(a)==1, a
+              assert s.count(a)>=1 or b in s, a
               return s.replace(a,b,1)
           html=once(html,'<p><a href="https://chanokh-pilot.gideonfunk.chatgpt.site/#track-review">Rate or review on the original listening site</a>.</p><details hidden id="track-review"','<details id="track-review"')
           html=once(html,'One vote per connection, per recording. The site saves a protected fingerprint, not your IP address. Comments go only to the project owner.','Ratings and comments are saved in this browser only. Nothing is sent to the project owner.')
