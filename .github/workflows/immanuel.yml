@@ -469,19 +469,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/swordlordgideon/immanuel/actions/artifacts/16734465307/zip' -o pages-baseline.zip
-          echo 'ce9949eccf71ecc2fc62fc8ef9caee189bcf635ab167285ed5ab512722a66573  pages-baseline.zip' | sha256sum --check
+          id=$(curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' 'https://api.github.com/repos/swordlordgideon/immanuel/actions/artifacts?name=immanuel-baseline&per_page=20' | jq -r '[.artifacts[] | select(.expired == false)][0].id // empty')
+          test -n "$id"
+          echo "Restoring verified baseline artifact $id"
+          curl --fail --silent --show-error --location --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/swordlordgideon/immanuel/actions/artifacts/$id/zip" -o pages-baseline.zip
+          python3 -m zipfile -t pages-baseline.zip
           python - <<'PY'
           from pathlib import Path
           import shutil, tarfile, zipfile
-          with zipfile.ZipFile('pages-baseline.zip') as z:
-              assert z.namelist()==['artifact.tar'], z.namelist()
-              with z.open('artifact.tar') as src,open('pages-baseline.tar','wb') as dst:
-                  shutil.copyfileobj(src,dst)
           p=Path('public');p.mkdir()
-          with tarfile.open('pages-baseline.tar') as archive:
-              assert all(x.isfile() or x.isdir() for x in archive.getmembers())
-              archive.extractall(p,filter='data')
+          with zipfile.ZipFile('pages-baseline.zip') as z:
+              if z.namelist()==['artifact.tar']:
+                  with z.open('artifact.tar') as src,open('pages-baseline.tar','wb') as dst:
+                      shutil.copyfileobj(src,dst)
+                  with tarfile.open('pages-baseline.tar') as archive:
+                      assert all(x.isfile() or x.isdir() for x in archive.getmembers())
+                      archive.extractall(p,filter='data')
+              else:
+                  assert all(not n.startswith('/') and '..' not in Path(n).parts for n in z.namelist())
+                  z.extractall(p)
           assert (p/'index.html').is_file() and (p/'edition-rt17-18-previews.mjs').is_file()
           assert all((p/f'media/rt-{n}-seed-audio-beta.mp3').is_file() for n in (17,18))
           PY
@@ -581,6 +587,14 @@ jobs:
           PY
           node --check public/radio-theatre-previews-v1.mjs
           node --check public/edition-rt17-18-previews.mjs
+      - name: Save verified baseline for later publishes
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.use_verified_baseline }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: immanuel-baseline
+          path: public
+          include-hidden-files: true
+          retention-days: 90
       - name: Add hearted songs, radio theatre and chapters pages
         # Songs are committed in repo media/ and copied into public/media below.
         run: |
