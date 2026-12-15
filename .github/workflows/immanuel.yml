@@ -2,7 +2,7 @@ name: Publish IMMANUEL listening room
 on:
   push:
     branches: [main]
-    paths: ['music.html','radio-theatre.html','chapters-14-25.html','.github/workflows/immanuel.yml']
+    paths: ['music.html','radio-theatre.html','media/**','chapters-14-25.html','.github/workflows/immanuel.yml']
   workflow_dispatch:
     inputs:
       use_verified_baseline:
@@ -582,8 +582,7 @@ jobs:
           node --check public/radio-theatre-previews-v1.mjs
           node --check public/edition-rt17-18-previews.mjs
       - name: Add hearted songs, radio theatre and chapters pages
-        # Keep the draft Drive import out of the public build until its downloads and release rights are verified.
-        if: ${{ false }}
+        # Songs are committed in repo media/ and copied into public/media below.
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -597,34 +596,24 @@ jobs:
             assert len(b)>1000, name
             (root/name).write_bytes(b)
           media=root/'media'; media.mkdir(exist_ok=True)
-          songs={
-          'immanuel-04-root-of-jesse.mp3':'1XA531jSsUG775J5YR_YRlkSRNQGx_ti5',
-          'immanuel-08-shadow-of-rome.mp3':'1ZRYGQJInvmplGTwYtRBtHzXEdF6DjEor',
-          'immanuel-11-gabriels-announcement.mp3':'1BVsUMJHzA8ufhhLzhtDZ86fZS_7w1nQk',
-          'immanuel-19-shepherds-beneath-the-stars.mp3':'1pU-7HGhrko528NJ0GVCKtx7LrZVaPvGN',
-          'immanuel-22-star-of-the-east.mp3':'1Q5DuEp-NncYBdwBukxnDattzIuro9Wz3',
-          'immanuel-25-flight-into-egypt.mp3':'1ApSMm7dogyS7y_1uONUsVIDU73YuufoQ',
-          'immanuel-27-out-of-egypt.mp3':'1UtLECMuiF0fb1NkEKmfy5Kk9Q25zQl3O',
-          'immanuel-28-nazareth.mp3':'1qrbdNRjlUWEap3Km5uqYdLmXnJwXXtMb',
-          'immanuel-rt-09-silence-of-zechariah-beta.mp3':'1A2CWH3eMpU78ml5HN8Cul4xKGJuJ79Uo',
-          'immanuel-rt-12-magnificat-beta.mp3':'1FlllJM_gYh1MYuiqM2OpQEt89APoVym_',
-          'immanuel-rt-14-yosefs-dream-beta.mp3':'1cN4-IsJl9mGo3BYNi4U-pNi0UnyODOWr',
-          'immanuel-rt-17-immanuel-beta.mp3':'1fX18q6ePvkYH46kcyHUjNnjio0sqCC1y',
-          'immanuel-rt-18-glory-in-the-highest-beta.mp3':'1Bw31dhf9kzD5tnRquR2X-xYsJaUUeVlb',
-          'immanuel-rt-20-name-of-yeshua-beta.mp3':'12tkIGRX5VzX5vU2dZUQ42f5kv0O-wgP-',
-          }
-          for name,fid in songs.items():
-              print(name,flush=True)
-              if (media/name).exists() and (media/name).stat().st_size>100000: continue
-              for attempt in range(6):
-                  try:
-                      req=Request('https://drive.google.com/uc?export=download&confirm=t&id='+fid,headers={'User-Agent':'Mozilla/5.0'})
-                      with urlopen(req,timeout=90) as r:
-                          b=r.read()
-                      break
-                  except Exception:
-                      if attempt==5: raise
-                      time.sleep(15*(attempt+1))
+          songs=[
+          'immanuel-04-root-of-jesse.mp3',
+          'immanuel-08-shadow-of-rome.mp3',
+          'immanuel-11-gabriels-announcement.mp3',
+          'immanuel-19-shepherds-beneath-the-stars.mp3',
+          'immanuel-22-star-of-the-east.mp3',
+          'immanuel-25-flight-into-egypt.mp3',
+          'immanuel-27-out-of-egypt.mp3',
+          'immanuel-28-nazareth.mp3',
+          'immanuel-rt-09-silence-of-zechariah-beta.mp3',
+          'immanuel-rt-12-magnificat-beta.mp3',
+          'immanuel-rt-14-yosefs-dream-beta.mp3',
+          'immanuel-rt-17-immanuel-beta.mp3',
+          'immanuel-rt-18-glory-in-the-highest-beta.mp3',
+          'immanuel-rt-20-name-of-yeshua-beta.mp3',
+          ]
+          for name in songs:
+              src=Path('media')/name; assert src.is_file() and src.stat().st_size>100000, name; b=src.read_bytes(); print(name,len(b),flush=True)
               assert len(b)>100000 and (b[:3]==b'ID3' or (b[0]==255 and (b[1]&224)==224)), name
               (media/name).write_bytes(b)
           files={'19':'media/immanuel-19-shepherds-beneath-the-stars.mp3','22':'media/immanuel-22-star-of-the-east.mp3','25':'media/immanuel-25-flight-into-egypt.mp3','27':'media/immanuel-27-out-of-egypt.mp3','28':'media/immanuel-28-nazareth.mp3'}
@@ -658,7 +647,7 @@ jobs:
           html=once(html,'<p><a href="https://chanokh-pilot.gideonfunk.chatgpt.site/#track-review">Rate or review on the original listening site</a>.</p><details hidden id="track-review"','<details id="track-review"')
           html=once(html,'One vote per connection, per recording. The site saves a protected fingerprint, not your IP address. Comments go only to the project owner.','Ratings and comments are saved in this browser only. Nothing is sent to the project owner.')
           html=once(html,'class="review-send-label">Send','class="review-send-label">Save here')
-          html=once(html,'?v=rt12-preview-1','?v=rt12-mini-rating-1')
+          html=once(html,'?v=rt12-preview-1','?v=hearted-files-1')
           html=once(html,'</body>','<script type="module" src="track-review-local-v1.mjs"></script></body>')
           assert 'src="track-review.mjs' not in html
           index.write_text(html)
