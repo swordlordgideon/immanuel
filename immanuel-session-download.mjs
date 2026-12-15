@@ -16,7 +16,7 @@ const [{edition:chapterEdition},{mainBetas},{betaTimeline:chapterTimeline},{clos
 const {edition,betaTimeline}=new Function('chapterEdition','mainBetas','chapterTimeline','closing','closingTiming','openingDuration',mod.slice(a,b)+'\nreturn {edition,betaTimeline};')(chapterEdition,mainBetas,chapterTimeline,closing,closingTiming,openingDuration);
 const shared=mod.match(/const audioUrl='([^']+)'/)?.[1], cueBlock=mod.match(/const cueTracks=(\{[\s\S]*?\n\});/)?.[1]||'{}';
 const cues=new Function('return ('+cueBlock+')')();
-const omitted=Array.from({length:32},(_,i)=>String(i+1).padStart(2,'0')).filter(n=>!edition.some(e=>e.n===n));
+const omitted=Array.from({length:32},(_,i)=>String(i+1).padStart(2,'0')).filter(n=>!edition.some(e=>e.n===n)&&!['19','22','25','27','28'].includes(n));
 if(edition[0]?.n!=='00'||edition.at(-1)?.n!=='closing'||edition.length!==betaTimeline.length||new Set(edition.map(e=>e.n)).size!==edition.length)throw Error('Unexpected public timeline; inspect release scope');
 for(const n of ['09','12']){const item=edition.find(e=>e.n===n);if(!item?.freshBeta||!item.original||item.original.includes('dec11-beta'))throw Error('Missing updated RT'+n);}
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'immanuel-session-'));
@@ -34,7 +34,11 @@ const pcm=(src,start,len)=>{
   wavFiles.push(path.basename(f));expected+=d;return f;
 };
 try{
-  for(const [i,item] of edition.entries()){
+  const hearted={'19':['Shepherds Beneath the Stars','media/immanuel-19-shepherds-beneath-the-stars.mp3'],'22':['Star of the East','media/immanuel-22-star-of-the-east.mp3'],'25':['Flight into Egypt','media/immanuel-25-flight-into-egypt.mp3'],'27':['Out of Egypt','media/immanuel-27-out-of-egypt.mp3'],'28':['Nazareth','media/immanuel-28-nazareth.mp3']};
+const heartedDone=new Set();
+const addHearted=n=>{if(heartedDone.has(n))return;heartedDone.add(n);const [title,file]=hearted[n];pcm(file,0,duration(audio(file)));const filename='Chapter-'+n+'-'+slug(title)+'.mp3';fs.copyFileSync(audio(file),path.join(dest,filename));chapters.push({filename,href:pub+'/'+filename,label:'Chapter '+n+' · '+title,kind:'music'});};
+for(const [i,item] of edition.entries()){
+  for(const n of Object.keys(hearted))if(item.n==='closing'||Number(n)<Number(item.n))addHearted(n);
     const row=betaTimeline[i];if(row.n!==item.n||row.sourceEnd<=row.sourceStart)throw Error('Invalid chapter clock '+item.n);
     const cue=cues[item.n]?.bc;
     if(cue)pcm(cue,0,duration(audio(cue)));
@@ -64,7 +68,7 @@ try{
   const anchor='<div class="player" id="main-player">';
   if(!h.includes(anchor))throw Error('Opening control anchor not found');
   const topDownloads=/<a href="#download-menu" data-download-trigger aria-label="Download"[^>]*>[\s\S]*?<\/a>/g;
-  if([...h.matchAll(topDownloads)].length!==1)throw Error('Expected one stale top download icon');
+  if([...h.matchAll(topDownloads)].length>2)throw Error('Too many stale top download icons');
   h=h.replace(topDownloads,'').replace(anchor,heading+anchor);
   const start=h.indexOf('<div class="listening-dialog-scroll download-menu">'),end=h.indexOf('</dialog>',start);
   if(start<0||end<0)throw Error('Download dialog anchor not found');
