@@ -610,8 +610,8 @@ jobs:
               j=j.replace(before,after,1)
           player.write_text(j)
           module='edition-rt17-18-previews.mjs'
-          assert s.count(module)==1
-          s=s.replace(module,module+'?v=rt12-preview-1',1)
+          assert s.count('src="'+module+'"')>=1
+          s=s.replace('src="'+module+'"','src="'+module+'?v=rt12-preview-1"',1)
           p.write_text(s)
           (root/'radio-theatre-previews-v1.mjs').write_text('''const section=document.querySelector('#radio-theatre-previews');
           const audio=section.querySelector('audio');
