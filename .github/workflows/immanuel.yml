@@ -727,8 +727,8 @@ jobs:
           node /tmp/immanuel-session-download.mjs public
       - name: Play hearted songs in the main player
           run: python3 immanuel-hearted-inline.py public
-        - uses: actions/upload-pages-artifact@v3
-          with:
+      - uses: actions/upload-pages-artifact@v3
+            with:
               path: public
       - name: Publish verified build
         id: release
