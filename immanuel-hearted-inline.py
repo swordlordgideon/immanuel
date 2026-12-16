@@ -136,7 +136,7 @@ def main():
         "\u2665 Hearted songs play in this player in sequence. "
         "\u266b Songs without a local file open on Suno; "
         "select Continue when the song is finished.")
-    html = download_row(html)
+    html = download_row(html); from immanuel_listening_groups import listening_groups; html = listening_groups(html)
     index.write_text(html)
 
 
