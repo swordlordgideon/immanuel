@@ -752,6 +752,11 @@ jobs:
           python3 /tmp/immanuel-song-floor/apply-chapter-22-reflow.py public
           python3 /tmp/immanuel-song-floor/apply-chapter-26-lyrics.py public
           node --check public/edition-rt17-18-previews.mjs
+      - name: Add private decimal review and per-take approval controls
+        run: |
+          unzip -q immanuel-decimal-ratings.zip -d /tmp/immanuel-decimal-ratings
+          python3 /tmp/immanuel-decimal-ratings/apply-decimal-ratings.py public
+          node /tmp/immanuel-decimal-ratings/test-decimal-ratings.mjs public/index.html
       - {uses: actions/upload-pages-artifact@v3, with: {path: public}}
       - name: Publish verified build
         id: release
