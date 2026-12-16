@@ -12,6 +12,10 @@ the timeline buttons jump straight to each song in the main player and
 playback auto-advances into and out of every song in chapter order, with
 no pop-up dialog. Chapters without a local file (15, 21, 23, 24, 26) are
 not in the edition, so they keep opening on Suno as before.
+
+It also moves the whole-session download into the Play / Share / Donate
+button row as a matching fourth button, keeping the explanatory note and
+the advanced-downloads link below the row.
 """
 import json
 import re
@@ -37,6 +41,63 @@ def duration(path):
     value = float(out)
     assert 30 < value < 900, (path, value)
     return value
+
+
+def download_row(html):
+    """Put the session download in the Play / Share / Donate row."""
+    if "edition-session-download-button" in html:
+        return html
+    block = re.search(
+        r'<div class="edition-session-download">(.*?)</div>', html, re.S)
+    nav = re.search(
+        r'(<nav[^>]*aria-label="Listen, download[^"]*"[^>]*>.*?)(</nav>)',
+        html, re.S)
+    if not block or not nav:
+        print("download row anchors not found; leaving download as-is")
+        return html
+    inner = block.group(1)
+    link = re.search(
+        r'<a href="([^"]+)" download[^>]*>(Download current listening session[^<]*)</a>',
+        inner)
+    if not link:
+        print("session download link not found; leaving download as-is")
+        return html
+    href, label = link.group(1), link.group(2).strip()
+    notes = inner[link.end():].strip()
+    button = (
+        '<a class="edition-session-download-button" href="' + href
+        + '" download aria-label="' + label
+        + '" aria-describedby="session-download-note">'
+        + '<span aria-hidden="true">\u2b07</span> MP3</a>')
+    html = html[:block.start()] + (
+        '<div class="edition-session-download">' + notes + "</div>"
+    ) + html[block.end():]
+    nav = re.search(
+        r'(<nav[^>]*aria-label="Listen, download[^"]*"[^>]*>.*?)(</nav>)',
+        html, re.S)
+    html = html[:nav.end(1)] + button + html[nav.start(2):]
+    style = (
+        "<style>/* session download in the hero button row */"
+        'nav[aria-label^="Listen, download"]{display:flex;flex-wrap:nowrap;'
+        "gap:.6rem;align-items:stretch}"
+        'nav[aria-label^="Listen, download"]>*{flex:1 1 0;min-width:0;'
+        "min-height:3.25rem;box-sizing:border-box;white-space:nowrap}"
+        ".edition-session-download-button{display:inline-flex;"
+        "align-items:center;justify-content:center;gap:.45rem;"
+        "padding:.8rem .5rem;border-radius:.65rem;background:#f2c078;"
+        "color:#231407;font:inherit;font-weight:700;text-decoration:none;"
+        "text-align:center}"
+        ".edition-session-download-button:focus-visible{outline:3px solid #fff;"
+        "outline-offset:2px}"
+        "@media (max-width:560px){"
+        'nav[aria-label^="Listen, download"]{gap:.4rem}'
+        'nav[aria-label^="Listen, download"]>*{padding-inline:.3rem;'
+        "font-size:.92rem}}"
+        "</style>")
+    if "</head>" in html:
+        html = html.replace("</head>", style + "</head>", 1)
+    print("session download moved into the button row")
+    return html
 
 
 def main():
@@ -75,6 +136,7 @@ def main():
         "\u2665 Hearted songs play in this player in sequence. "
         "\u266b Songs without a local file open on Suno; "
         "select Continue when the song is finished.")
+    html = download_row(html)
     index.write_text(html)
 
 
