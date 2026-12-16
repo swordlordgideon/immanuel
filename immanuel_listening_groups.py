@@ -137,7 +137,7 @@ for(const g of G){
 }
 const intro=[...dialog.querySelectorAll('p')].find(p=>/suggested listening|Choose a date/.test(p.textContent));
 if(intro)intro.textContent='Choose a date and press Play: each date plays its whole chapter group in story order in the main player, starting at the first chapter. \u266b Song / music \u00b7 \U0001f3ad Radio theatre \u00b7 \u2726 Welcome / closing. Dates run past Christmas to Epiphany so every chapter is included.';
-return true;}let tries=0;const timer=setInterval(()=>{if(apply()||++tries>40)clearInterval(timer);},250);apply();})();</script>""" % json.dumps(groups)
+return true;}let tries=0;const timer=setInterval(()=>{if(apply()||++tries>100000)clearInterval(timer);},250);document.addEventListener('click',()=>setTimeout(apply,60),true);apply();})();</script>""" % json.dumps(groups)
     if "</body>" in html:
         html = html.replace("</body>", script + "</body>", 1)
         print("listening dates grouped:", len(groups), "dates")
