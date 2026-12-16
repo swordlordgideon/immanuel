@@ -97,8 +97,8 @@ def listening_groups(html):
         })
     script = "<script>/* listening-groups-1 */(function(){" + """
 const G=%s;
-const dialog=[...document.querySelectorAll('dialog')].find(d=>d.textContent.includes('Listening dates'));
-if(!dialog)return;
+let dialog;function apply(){dialog=[...document.querySelectorAll('dialog')].find(d=>d.textContent.includes('Listening dates'));
+if(!dialog||dialog.dataset.grouped)return false;
 const esc=s=>s.replace(/([,;\\])/g,'\\$1').replace(/\n/g,'\\n');
 function ics(g){
  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//IMMANUEL//Listening dates//EN','BEGIN:VEVENT','UID:immanuel-'+g.stamp+'@swordlordgideon.github.io','DTSTAMP:20261201T000000Z','DTSTART:'+g.stamp+'T190000','DTEND:'+g.stamp+'T200000','SUMMARY:'+esc('IMMANUEL listening: '+g.holiday+' ('+g.range+')'),'DESCRIPTION:'+esc('Listen to '+g.range+': '+g.plain+'. Play starts the group in the main player and continues in chapter order: https://swordlordgideon.github.io/immanuel/#chapter-'+g.first),'LOCATION:https://swordlordgideon.github.io/immanuel/','END:VEVENT','END:VCALENDAR'];
@@ -115,11 +115,11 @@ function google(g){
 }
 let cards=[...dialog.querySelectorAll('article,li,section,div')].filter(el=>el.querySelector('a[href^="#chapter-"]')&&/Hanukkah|Advent|Christmas|Immaculate/.test(el.textContent));
 cards=cards.filter(el=>!cards.some(other=>other!==el&&el.contains(other)));
-if(!cards.length)return;
+if(!cards.length)return false;dialog.dataset.grouped='1';
 const parent=cards[0].parentElement;
 for(const g of G){
  let card=cards.find(el=>el.textContent.includes(g.holiday.split(' of ')[0])&&!el.dataset.grouped);
- if(!card){card=cards[cards.length-1].cloneNode(true);parent.append(card);}
+ if(!card){card=cards[cards.length-1].parentElement.cloneNode(true);parent.append(card);const d=[...card.querySelectorAll('*')].find(el=>!el.children.length&&/Dec|Jan/.test(el.textContent));if(d)d.textContent=g.date.replace(/^\w+ /,'').replace(' 2026','').replace(' 2027','');}
  card.dataset.grouped='1';
  const heading=card.querySelector('h2,h3,h4,strong');
  if(heading)heading.textContent=g.date+' \u00b7 '+g.holiday;
@@ -130,14 +130,14 @@ for(const g of G){
  if(chapterEl)chapterEl.textContent=g.range+' \u2014 '+g.items;
  for(const a of card.querySelectorAll('a')){
   const t=a.textContent.trim();
-  if(/^Play/.test(t)||a.getAttribute('href')?.startsWith('#chapter-')){a.setAttribute('href','#chapter-'+g.first);a.setAttribute('aria-label','Play '+g.range+' from the first chapter in the main player');}
+  if(/^Play/.test(t)||a.getAttribute('href')?.startsWith('#chapter-')){a.setAttribute('href','#chapter-'+g.first);a.setAttribute('aria-label','Play '+g.range+' from the first chapter in the main player');a.innerHTML='<strong>'+g.holiday+'</strong><br>'+g.range+' \u2014 '+g.items+'<br>Play';}
   else if(/Google/.test(t)){a.href=google(g);a.setAttribute('aria-label','Add '+g.holiday+' ('+g.range+') to Google Calendar');}
   else if(/\.ics|Apple|Outlook|Calendar file/i.test(t)){a.href=ics(g);a.setAttribute('download','immanuel-'+g.stamp+'.ics');a.setAttribute('aria-label','Download calendar file for '+g.holiday+' ('+g.range+')');}
  }
 }
-const intro=[...dialog.querySelectorAll('p')].find(p=>/Choose a date/.test(p.textContent));
+const intro=[...dialog.querySelectorAll('p')].find(p=>/suggested listening|Choose a date/.test(p.textContent));
 if(intro)intro.textContent='Choose a date and press Play: each date plays its whole chapter group in story order in the main player, starting at the first chapter. \u266b Song / music \u00b7 \U0001f3ad Radio theatre \u00b7 \u2726 Welcome / closing. Dates run past Christmas to Epiphany so every chapter is included.';
-})();</script>""" % json.dumps(groups)
+return true;}let tries=0;const timer=setInterval(()=>{if(apply()||++tries>40)clearInterval(timer);},250);apply();})();</script>""" % json.dumps(groups)
     if "</body>" in html:
         html = html.replace("</body>", script + "</body>", 1)
         print("listening dates grouped:", len(groups), "dates")
