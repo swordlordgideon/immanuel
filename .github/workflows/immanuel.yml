@@ -725,11 +725,8 @@ jobs:
           curl --fail --silent --show-error --location --retry 2 "https://raw.githubusercontent.com/swordlordgideon/immanuel/$GITHUB_SHA/immanuel-session-download.mjs" -o /tmp/immanuel-session-download.mjs
           node --check /tmp/immanuel-session-download.mjs
           node /tmp/immanuel-session-download.mjs public
-      - name: Play hearted songs in the main player
-          run: python3 immanuel-hearted-inline.py public
-      - uses: actions/upload-pages-artifact@v3
-            with:
-              path: public
+      - {name: Play hearted songs in the main player, run: python3 immanuel-hearted-inline.py public}
+      - {uses: actions/upload-pages-artifact@v3, with: {path: public}}
       - name: Publish verified build
         id: release
         uses: actions/deploy-pages@v4
