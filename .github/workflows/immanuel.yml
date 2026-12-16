@@ -729,6 +729,8 @@ jobs:
           curl --fail --silent --show-error --location --retry 2 "https://raw.githubusercontent.com/swordlordgideon/immanuel/$GITHUB_SHA/immanuel-session-download.mjs" -o /tmp/immanuel-session-download.mjs
           unzip -q immanuel-ch26-assets.zip -d /tmp/immanuel-ch26
           python3 /tmp/immanuel-ch26/immanuel-ch26-overlay.py stage public /tmp/immanuel-ch26/immanuel-26-rachel-weeps.mp3 /tmp/immanuel-session-download.mjs
+          unzip -q immanuel-song-floor-assets.zip -d /tmp/immanuel-song-floor
+          python3 /tmp/immanuel-song-floor/immanuel-song-floor.py stage public /tmp/immanuel-session-download.mjs
           node --check /tmp/immanuel-session-download.mjs
           node /tmp/immanuel-session-download.mjs public
       - {name: Play hearted songs in the main player, run: python3 immanuel-hearted-inline.py public}
@@ -743,6 +745,12 @@ jobs:
       - name: Verify licensed Chapter 26 playback and downloads
         run: |
           python3 /tmp/immanuel-ch26/immanuel-ch26-overlay.py finish public
+          node --check public/edition-rt17-18-previews.mjs
+      - name: Verify the 4.5-star music selection and exact lyric cues
+        run: |
+          python3 /tmp/immanuel-song-floor/immanuel-song-floor.py finish public
+          python3 /tmp/immanuel-song-floor/apply-chapter-22-reflow.py public
+          python3 /tmp/immanuel-song-floor/apply-chapter-26-lyrics.py public
           node --check public/edition-rt17-18-previews.mjs
       - {uses: actions/upload-pages-artifact@v3, with: {path: public}}
       - name: Publish verified build
