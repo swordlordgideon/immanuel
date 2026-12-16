@@ -2,7 +2,7 @@ name: Publish IMMANUEL listening room
 on:
   push:
     branches: [main]
-    paths: ['music.html','radio-theatre.html','media/**','chapters-14-25.html','.github/workflows/immanuel.yml']
+    paths: ['music.html','radio-theatre.html','media/**','chapters-14-25.html','.github/workflows/immanuel.yml', 'immanuel-hearted-inline.py']
   workflow_dispatch:
     inputs:
       use_verified_baseline:
@@ -725,7 +725,9 @@ jobs:
           curl --fail --silent --show-error --location --retry 2 "https://raw.githubusercontent.com/swordlordgideon/immanuel/$GITHUB_SHA/immanuel-session-download.mjs" -o /tmp/immanuel-session-download.mjs
           node --check /tmp/immanuel-session-download.mjs
           node /tmp/immanuel-session-download.mjs public
-      - uses: actions/upload-pages-artifact@v3
+      - name: Play hearted songs in the main player
+        run: python3 immanuel-hearted-inline.py public
+        - uses: actions/upload-pages-artifact@v3
         with:
             path: public
       - name: Publish verified build
