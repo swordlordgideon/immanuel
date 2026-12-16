@@ -113,9 +113,9 @@ function google(g){
  u.searchParams.set('location','https://swordlordgideon.github.io/immanuel/');
  return u.href;
 }
-let cards=[...dialog.querySelectorAll('article,li,section,div')].filter(el=>el.querySelector('a[href^="#chapter-"]')&&/Hanukkah|Advent|Christmas|Immaculate/.test(el.textContent));
+let cards=[...dialog.querySelectorAll('article,li,section,div')].filter(el=>el.querySelector('a[href*="#chapter-"]')&&/Hanukkah|Advent|Christmas|Immaculate/.test(el.textContent));
 cards=cards.filter(el=>!cards.some(other=>other!==el&&el.contains(other)));
-if(!cards.length)return false;dialog.dataset.grouped='1';
+if(!cards.length)return false;
 const parent=cards[0].parentElement;
 for(const g of G){
  let card=cards.find(el=>el.textContent.includes(g.holiday.split(' of ')[0])&&!el.dataset.grouped);
@@ -137,7 +137,7 @@ for(const g of G){
 }
 const intro=[...dialog.querySelectorAll('p')].find(p=>/suggested listening|Choose a date/.test(p.textContent));
 if(intro)intro.textContent='Choose a date and press Play: each date plays its whole chapter group in story order in the main player, starting at the first chapter. \u266b Song / music \u00b7 \U0001f3ad Radio theatre \u00b7 \u2726 Welcome / closing. Dates run past Christmas to Epiphany so every chapter is included.';
-return true;}let tries=0;const timer=setInterval(()=>{if(apply()||++tries>100000)clearInterval(timer);},250);document.addEventListener('click',()=>setTimeout(apply,60),true);apply();})();</script>""" % json.dumps(groups)
+dialog.dataset.grouped='1';return true;}let tries=0;const timer=setInterval(()=>{if(apply()||++tries>100000)clearInterval(timer);},250);document.addEventListener('click',()=>setTimeout(apply,60),true);apply();})();</script>""" % json.dumps(groups)
     if "</body>" in html:
         html = html.replace("</body>", script + "</body>", 1)
         print("listening dates grouped:", len(groups), "dates")
