@@ -715,6 +715,10 @@ jobs:
           PY
           node --check public/track-review-local-v1.mjs
           node --check public/edition-rt17-18-previews.mjs
+      - name: Stage the approved Avraham radio theatre chapter
+        run: |
+          unzip -q immanuel-rt03-assets.zip -d /tmp/immanuel-rt03
+          python3 /tmp/immanuel-rt03/immanuel-rt03-overlay.py stage public /tmp/immanuel-rt03/immanuel-rt-03-avraham-web.mp3
       - name: Build downloadable listening session and chapter bundles
         run: |
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null || ! command -v zip >/dev/null || ! command -v unzip >/dev/null; then
@@ -726,6 +730,10 @@ jobs:
           node --check /tmp/immanuel-session-download.mjs
           node /tmp/immanuel-session-download.mjs public
       - {name: Play hearted songs in the main player, run: python3 immanuel-hearted-inline.py public}
+      - name: Verify Avraham playback and offline download assets
+        run: |
+          python3 /tmp/immanuel-rt03/immanuel-rt03-overlay.py finish public
+          node --check public/edition-rt17-18-previews.mjs
       - {uses: actions/upload-pages-artifact@v3, with: {path: public}}
       - name: Publish verified build
         id: release
