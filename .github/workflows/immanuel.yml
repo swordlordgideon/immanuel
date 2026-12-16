@@ -734,6 +734,10 @@ jobs:
         run: |
           python3 /tmp/immanuel-rt03/immanuel-rt03-overlay.py finish public
           node --check public/edition-rt17-18-previews.mjs
+      - name: Apply listening room captions, calendar and review export
+        run: |
+          unzip -q immanuel-listening-updates.zip -d /tmp/immanuel-listening-updates
+          bash /tmp/immanuel-listening-updates/apply-listening-updates.sh public
       - {uses: actions/upload-pages-artifact@v3, with: {path: public}}
       - name: Publish verified build
         id: release
