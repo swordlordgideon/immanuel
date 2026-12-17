@@ -735,6 +735,8 @@ jobs:
           python3 /tmp/immanuel-rt-greenlights/apply-rt-greenlights.py stage public /tmp/immanuel-rt-greenlights /tmp/immanuel-session-download.mjs
           unzip -q immanuel-ch15-release.zip -d /tmp/immanuel-ch15
           python3 /tmp/immanuel-ch15/apply-ch15.py stage public /tmp/immanuel-session-download.mjs /tmp/immanuel-song-floor/immanuel-song-floor.py /tmp/immanuel-rt-greenlights/apply-rt-greenlights.py
+          unzip -q immanuel-rt23-release.zip -d /tmp/immanuel-rt23
+          python3 /tmp/immanuel-rt23/apply-rt23.py stage public /tmp/immanuel-session-download.mjs /tmp/immanuel-song-floor/immanuel-song-floor.py /tmp/immanuel-rt-greenlights/apply-rt-greenlights.py /tmp/immanuel-ch15/apply-ch15.py
           node --check /tmp/immanuel-session-download.mjs
           node /tmp/immanuel-session-download.mjs public
       - {name: Play hearted songs in the main player, run: python3 immanuel-hearted-inline.py public}
@@ -783,7 +785,7 @@ jobs:
           dst='const culledSongs=new Set(["19","21","24","23"]);'
           assert old.count(src)==1
           assert "if(culledSongs.has(n)&&!available)continue;" in old
-          assert not re.search(r'["\x27]n["\x27]\s*:\s*["\x27]23["\x27]',old), "23 has an additional mounted take"
+          assert old.count("/*rt23-magi-approved*/edition.push(")==1
           html=root/"index.html"
           h=html.read_text()
           row=re.compile(r'<li><strong>23 · Gold, Frankincense and Myrrh</strong> <small>Music · V2 · 4\.5★ ♥</small> <a href="https://suno\.com/song/'+clip+r'"[^>]*>Listen on Suno</a></li>')
@@ -797,7 +799,7 @@ jobs:
            path=root/"media"/f"IMMANUEL-{mode}.zip"
            if path.is_file():
             with zipfile.ZipFile(path) as z:
-             assert not any(Path(n).name.startswith("Chapter-23-") for n in z.namelist())
+             assert sum(Path(n).name.startswith("Chapter-23-") for n in z.namelist())==int(mode!="music")
           player.write_text(old.replace(src,dst,1))
           html.write_text(h)
           print("Combined playback and list exclude only the requested Chapter 23 V2; original preserved.")
@@ -806,6 +808,10 @@ jobs:
       - name: Verify licensed Road to Beit Lechem playback and downloads
         run: |
           python3 /tmp/immanuel-ch15/apply-ch15.py finish public
+          node --check public/edition-rt17-18-previews.mjs
+      - name: Verify approved Chapter 23 radio theatre
+        run: |
+          python3 /tmp/immanuel-rt23/apply-rt23.py finish public
           node --check public/edition-rt17-18-previews.mjs
       - {uses: actions/upload-pages-artifact@v3, with: {path: public}}
       - name: Publish verified build
