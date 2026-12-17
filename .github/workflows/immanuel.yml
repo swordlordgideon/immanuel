@@ -733,6 +733,8 @@ jobs:
           python3 /tmp/immanuel-song-floor/immanuel-song-floor.py stage public /tmp/immanuel-session-download.mjs
           unzip -q immanuel-rt-greenlights.zip -d /tmp/immanuel-rt-greenlights
           python3 /tmp/immanuel-rt-greenlights/apply-rt-greenlights.py stage public /tmp/immanuel-rt-greenlights /tmp/immanuel-session-download.mjs
+          unzip -q immanuel-ch15-release.zip -d /tmp/immanuel-ch15
+          python3 /tmp/immanuel-ch15/apply-ch15.py stage public /tmp/immanuel-session-download.mjs /tmp/immanuel-song-floor/immanuel-song-floor.py /tmp/immanuel-rt-greenlights/apply-rt-greenlights.py
           node --check /tmp/immanuel-session-download.mjs
           node /tmp/immanuel-session-download.mjs public
       - {name: Play hearted songs in the main player, run: python3 immanuel-hearted-inline.py public}
@@ -800,6 +802,10 @@ jobs:
           html.write_text(h)
           print("Combined playback and list exclude only the requested Chapter 23 V2; original preserved.")
           PY
+          node --check public/edition-rt17-18-previews.mjs
+      - name: Verify licensed Road to Beit Lechem playback and downloads
+        run: |
+          python3 /tmp/immanuel-ch15/apply-ch15.py finish public
           node --check public/edition-rt17-18-previews.mjs
       - {uses: actions/upload-pages-artifact@v3, with: {path: public}}
       - name: Publish verified build
