@@ -761,6 +761,46 @@ jobs:
           node /tmp/immanuel-decimal-ratings/test-decimal-ratings.mjs public/index.html
       - name: Verify and expose current greenlit radio-theatre releases
         run: python3 /tmp/immanuel-rt-greenlights/apply-rt-greenlights.py finish public
+      - name: Keep Chapter 23 V2 in archive only
+        # Owner excluded it from the combined edition because its style distracted from the story.
+        run: |
+          python3 - public <<'PY'
+          import json
+          import re
+          import sys
+          import zipfile
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          clip="341252f9-5e04-4488-bd94-5540c2baa527"
+          registry=(root/"main-beta.mjs").read_text()
+          tracks=json.JSONDecoder().raw_decode(registry.split("export const sunoTracks=",1)[1].lstrip())[0]
+          assert tracks["23"]["id"]==clip and "15" in tracks
+          player=root/"edition-rt17-18-previews.mjs"
+          old=player.read_text()
+          src='const culledSongs=new Set(["19","21","24"]);'
+          dst='const culledSongs=new Set(["19","21","24","23"]);'
+          assert old.count(src)==1
+          assert "if(culledSongs.has(n)&&!available)continue;" in old
+          assert not re.search(r'["\x27]n["\x27]\s*:\s*["\x27]23["\x27]',old), "23 has an additional mounted take"
+          html=root/"index.html"
+          h=html.read_text()
+          row=re.compile(r'<li><strong>23 · Gold, Frankincense and Myrrh</strong> <small>Music · V2 · 4\.5★ ♥</small> <a href="https://suno\.com/song/'+clip+r'"[^>]*>Listen on Suno</a></li>')
+          h,count=row.subn('',h)
+          assert count==1 and clip not in h
+          assert h.count('Chapters 15 and 23 are Suno-only.')==1
+          h=h.replace('Chapters 15 and 23 are Suno-only.', 'Chapter 15 is Suno-only.')
+          h,count=re.subn(r'(edition-rt17-18-previews\.mjs\?v=[^"\x27]+)',r'\1-no-ch23-v2',h)
+          assert count==1
+          for mode in ("music","radio-theatre","both"):
+           path=root/"media"/f"IMMANUEL-{mode}.zip"
+           if path.is_file():
+            with zipfile.ZipFile(path) as z:
+             assert not any(Path(n).name.startswith("Chapter-23-") for n in z.namelist())
+          player.write_text(old.replace(src,dst,1))
+          html.write_text(h)
+          print("Combined playback and list exclude only the requested Chapter 23 V2; original preserved.")
+          PY
+          node --check public/edition-rt17-18-previews.mjs
       - {uses: actions/upload-pages-artifact@v3, with: {path: public}}
       - name: Publish verified build
         id: release
