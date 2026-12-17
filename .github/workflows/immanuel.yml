@@ -731,6 +731,8 @@ jobs:
           python3 /tmp/immanuel-ch26/immanuel-ch26-overlay.py stage public /tmp/immanuel-ch26/immanuel-26-rachel-weeps.mp3 /tmp/immanuel-session-download.mjs
           unzip -q immanuel-song-floor-assets.zip -d /tmp/immanuel-song-floor
           python3 /tmp/immanuel-song-floor/immanuel-song-floor.py stage public /tmp/immanuel-session-download.mjs
+          unzip -q immanuel-rt-greenlights.zip -d /tmp/immanuel-rt-greenlights
+          python3 /tmp/immanuel-rt-greenlights/apply-rt-greenlights.py stage public /tmp/immanuel-rt-greenlights /tmp/immanuel-session-download.mjs
           node --check /tmp/immanuel-session-download.mjs
           node /tmp/immanuel-session-download.mjs public
       - {name: Play hearted songs in the main player, run: python3 immanuel-hearted-inline.py public}
@@ -757,6 +759,8 @@ jobs:
           unzip -q immanuel-decimal-ratings.zip -d /tmp/immanuel-decimal-ratings
           python3 /tmp/immanuel-decimal-ratings/apply-decimal-ratings.py public
           node /tmp/immanuel-decimal-ratings/test-decimal-ratings.mjs public/index.html
+      - name: Verify and expose current greenlit radio-theatre releases
+        run: python3 /tmp/immanuel-rt-greenlights/apply-rt-greenlights.py finish public
       - {uses: actions/upload-pages-artifact@v3, with: {path: public}}
       - name: Publish verified build
         id: release
