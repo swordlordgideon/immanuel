@@ -735,7 +735,7 @@ jobs:
           python3 /tmp/immanuel-rt-greenlights/apply-rt-greenlights.py stage public /tmp/immanuel-rt-greenlights /tmp/immanuel-session-download.mjs
           unzip -q immanuel-ch15-release.zip -d /tmp/immanuel-ch15
           python3 /tmp/immanuel-ch15/apply-ch15.py stage public /tmp/immanuel-session-download.mjs /tmp/immanuel-song-floor/immanuel-song-floor.py /tmp/immanuel-rt-greenlights/apply-rt-greenlights.py
-          unzip -q immanuel-rt23-release.zip -d /tmp/immanuel-rt23
+          unzip -q immanuel-rt23-sound-edit.zip -d /tmp/immanuel-rt23
           python3 /tmp/immanuel-rt23/apply-rt23.py stage public /tmp/immanuel-session-download.mjs /tmp/immanuel-song-floor/immanuel-song-floor.py /tmp/immanuel-rt-greenlights/apply-rt-greenlights.py /tmp/immanuel-ch15/apply-ch15.py
           node --check /tmp/immanuel-session-download.mjs
           node /tmp/immanuel-session-download.mjs public
